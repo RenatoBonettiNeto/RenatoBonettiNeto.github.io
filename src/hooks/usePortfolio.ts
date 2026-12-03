@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react';
 import { loadPortfolio } from '../services/content';
 import type { PortfolioData } from '../types/content';
 
-type ContentState =
+export type ContentState =
   | { status: 'loading' }
   | { status: 'ready'; data: PortfolioData }
   | { status: 'error' };
 
-export function usePortfolio(attempt: number) {
-  const [state, setState] = useState<ContentState>({ status: 'loading' });
+/** `initial` informa um resultado já obtido (pré-renderização), evitando nova busca na primeira tentativa. */
+export function usePortfolio(attempt: number, initial?: ContentState) {
+  const [state, setState] = useState<ContentState>(
+    initial ?? { status: 'loading' },
+  );
   useEffect(() => {
+    if (initial && attempt === 0) return;
     const controller = new AbortController();
     loadPortfolio(controller.signal)
       .then((data) => {
@@ -22,6 +26,6 @@ export function usePortfolio(attempt: number) {
         }
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, initial]);
   return state;
 }

@@ -10,6 +10,64 @@ import experienceExamples from '../docs/examples/experiences.json' with { type: 
 import educationExamples from '../docs/examples/education.json' with { type: 'json' };
 import certificationExamples from '../docs/examples/certifications.json' with { type: 'json' };
 
+// A Home chega pronta no HTML (pré-renderizada) antes de o React assumir a
+// página; interações só são confiáveis depois do sinal data-app="ready".
+async function waitForApp(page: Page) {
+  await expect(page.locator('html')).toHaveAttribute('data-app', 'ready');
+}
+
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await waitForApp(page);
+}
+
+async function reload(page: Page) {
+  await page.reload();
+  await waitForApp(page);
+}
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+/** Seções da Home listadas no menu principal (links `#/#id`). */
+async function menuSectionIds(page: Page) {
+  const links = page
+    .getByRole('navigation', {
+      name: 'Navegação principal',
+      includeHidden: true,
+    })
+    .getByRole('link', { includeHidden: true });
+  await expect(links.first()).toBeAttached();
+  return links.evaluateAll((links) =>
+    links
+      .map((link) => link.getAttribute('href')!)
+      .filter((href) => href.startsWith('#/#'))
+      .map((href) => href.split('#').at(-1)!),
+  );
+}
+
+/**
+ * Segura a resposta de um JSON até `release()`: permite observar a página
+ * pré-renderizada antes de o React assumi-la, sem depender de tempo.
+ */
+async function holdContent(page: Page, name: string, json?: unknown) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/data/${name}.json`, async (route) => {
+    await released;
+    await (json === undefined ? route.fallback() : route.fulfill({ json }));
+  });
+  return release;
+}
+
 async function openMenu(page: Page) {
   const toggle = page.getByRole('button', { name: 'Abrir menu' });
   if (await toggle.isVisible()) await toggle.click();
@@ -48,7 +106,7 @@ async function headerLayoutProblems(page: Page) {
 test('ícones sociais exibem descrições no hover e no foco do teclado', async ({
   page,
 }) => {
-  await page.goto('/');
+  await open(page, '/');
   const social = page.locator('.hero-note .social-links');
   await expect(social).toBeVisible();
   const tooltip = social.getByRole('tooltip');
@@ -88,7 +146,7 @@ test('ícones sociais exibem descrições no hover e no foco do teclado', async 
 test('header acompanha a seção durante o scroll sem alterar a URL', async ({
   page,
 }) => {
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('#about')).toBeAttached();
   const current = page.locator('#main-navigation a[aria-current="location"]');
   const url = page.url();
@@ -136,18 +194,18 @@ test('header acompanha a seção durante o scroll sem alterar a URL', async ({
   }
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect(current).toHaveCount(0);
-  await page.goto('/#/projects/qa-recorder');
+  await open(page, '/#/projects/qa-recorder');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'QA-Recorder.',
   );
   await expect(current).toHaveCount(0);
   await page.getByRole('link', { name: 'Voltar aos projetos' }).click();
   await expect(current).toHaveAttribute('href', '#/#projects');
-  await page.goto('/#/#experience');
+  await open(page, '/#/#experience');
   await expect(current).toHaveAttribute('href', '#/#experience');
-  await page.reload();
+  await reload(page);
   await expect(current).toHaveAttribute('href', '#/#experience');
-  await page.goto('/#/caminho-inexistente');
+  await open(page, '/#/caminho-inexistente');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'fora do roteiro',
   );
@@ -157,12 +215,8 @@ test('header acompanha a seção durante o scroll sem alterar a URL', async ({
 test('home, âncoras, detalhes, atualização e retorno sem erros críticos', async ({
   page,
 }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  await page.goto('/');
+  const errors = collectErrors(page);
+  await open(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Renato Bonetti Neto.',
   );
@@ -208,7 +262,7 @@ test('home, âncoras, detalhes, atualização e retorno sem erros críticos', as
       await expect(entries).toHaveText(items);
     }
   }
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'QA-Recorder.',
   );
@@ -247,7 +301,7 @@ test('projeto sem conteúdo opcional oculta seções vazias e links privados', a
   await page.route('**/data/projects.json', (route) =>
     route.fulfill({ json: [project] }),
   );
-  await page.goto(`/#/projects/${project.slug}`);
+  await open(page, `/#/projects/${project.slug}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     `${project.name}.`,
   );
@@ -274,7 +328,7 @@ test('projeto sem conteúdo opcional oculta seções vazias e links privados', a
 test('links internos da home têm destinos válidos e não há overflow', async ({
   page,
 }) => {
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('#about')).toBeAttached();
   const targets = await page
     .locator('a[href^="#/#"]')
@@ -301,13 +355,13 @@ test('links internos da home têm destinos válidos e não há overflow', async 
 test('âncora direta, página desconhecida e projeto inexistente', async ({
   page,
 }) => {
-  await page.goto('/#about');
+  await open(page, '/#about');
   await expect(page.locator('#about')).toBeInViewport();
-  await page.goto('/#/projects/nao-existe');
+  await open(page, '/#/projects/nao-existe');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'fora do roteiro',
   );
-  await page.goto('/#/caminho-inexistente');
+  await open(page, '/#/caminho-inexistente');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'fora do roteiro',
   );
@@ -318,31 +372,19 @@ test('âncora direta, página desconhecida e projeto inexistente', async ({
 });
 
 test('âncoras simples abrem todas as seções do menu', async ({ page }) => {
-  await page.goto('/');
-  const links = page
-    .getByRole('navigation', {
-      name: 'Navegação principal',
-      includeHidden: true,
-    })
-    .getByRole('link', { includeHidden: true });
-  await expect(links.first()).toBeAttached();
-  const ids = await links.evaluateAll((links) =>
-    links
-      .map((link) => link.getAttribute('href')!)
-      .filter((href) => href.startsWith('#/#'))
-      .map((href) => href.split('#').at(-1)!),
-  );
+  await open(page, '/');
+  const ids = await menuSectionIds(page);
   expect(ids).toContain('practice');
   for (const id of ids) {
     await page.goto('about:blank');
-    await page.goto(`/#${id}`);
+    await open(page, `/#${id}`);
     await expect(page, `Âncora #${id}`).toHaveURL(new RegExp(`/#/#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
 });
 
 test('navegação por teclado e acessibilidade do menu', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('#about')).toBeAttached();
   await page.keyboard.press('Tab');
   await expect(
@@ -373,7 +415,7 @@ test('falha de conteúdo permite recuperação sem tela vazia', async ({
   await page.route('**/data/projects.json', (route) =>
     route.fulfill({ status: 503, body: 'Indisponível' }),
   );
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.getByRole('alert')).toContainText('Não foi possível');
   await page.unroute('**/data/projects.json');
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
@@ -413,7 +455,7 @@ test('novos registros e projetos funcionam apenas com alterações nos JSONs', a
       route.fulfill({ json: records }),
     );
   }
-  await page.goto('/');
+  await open(page, '/');
   for (const id of ['experience', 'education', 'certifications'])
     await expect(page.locator(`#${id}`)).toBeAttached();
   await expect(
@@ -439,11 +481,11 @@ test('novos registros e projetos funcionam apenas com alterações nos JSONs', a
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Projeto de teste.',
   );
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Projeto de teste.',
   );
-  await page.goto('/#/projects/projeto-oculto');
+  await open(page, '/#/projects/projeto-oculto');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'fora do roteiro',
   );
@@ -452,7 +494,7 @@ test('novos registros e projetos funcionam apenas com alterações nos JSONs', a
 test('conteúdo dos cards da seção prática não ultrapassa o card', async ({
   page,
 }) => {
-  await page.goto('/#/#practice');
+  await open(page, '/#/#practice');
   const cards = page.locator('#practice').getByRole('article');
   await expect(cards).toHaveCount(published(practiceData.cases).length);
   for (const width of [390, 1024, 1440]) {
@@ -477,7 +519,7 @@ test('conteúdo dos cards da seção prática não ultrapassa o card', async ({
 test('seção prática mostra o bug, a correção e o reteste pelo teclado', async ({
   page,
 }) => {
-  await page.goto('/#/#practice');
+  await open(page, '/#/#practice');
   const section = page.locator('#practice');
   await expect(section).toBeInViewport();
   await expect(
@@ -544,7 +586,7 @@ test('experiências agrupadas por empresa: vínculo atual se desdobra na rolagem
         }),
       });
 
-  await page.goto('/');
+  await open(page, '/');
   await expect(section).toBeAttached();
   for (const group of groups)
     await expect(company(group)).toHaveAttribute(
@@ -571,4 +613,106 @@ test('experiências agrupadas por empresa: vínculo atual se desdobra na rolagem
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect(role(current)).toHaveCSS('animation-name', 'none');
   await expect(role(current)).toHaveCSS('opacity', '1');
+});
+
+test.describe('Home pré-renderizada', () => {
+  test.describe('sem JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('o HTML já traz o conteúdo e todas as seções do menu', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Renato Bonetti Neto.',
+      );
+      await expect(page.getByText('Carregando portfólio…')).toHaveCount(0);
+      const ids = await menuSectionIds(page);
+      expect(ids).toContain('practice');
+      for (const id of ids)
+        await expect(page.locator(`#${id}`), `Seção #${id}`).toBeAttached();
+      for (const project of published(projectData))
+        await expect(
+          page.getByRole('heading', { name: project.name, exact: true }),
+        ).toBeAttached();
+      // Os links do HTML usam o formato do HashRouter; `/projects/…` daria 404.
+      await expect(
+        page.getByRole('link', { name: 'Conhecer o projeto' }).first(),
+      ).toHaveAttribute('href', `#/projects/${published(projectData)[0].slug}`);
+    });
+  });
+
+  test('exibe o conteúdo antes dos dados e hidrata sem erros', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const release = await holdContent(page, 'projects');
+    await page.goto('/');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Renato Bonetti Neto.');
+    await expect(page.locator('html')).not.toHaveAttribute('data-app', 'ready');
+    const prerendered = await heading.elementHandle();
+    release();
+    await waitForApp(page);
+    // Hidratar reaproveita os nós do HTML; redesenhar os substituiria.
+    expect(await prerendered!.evaluate((node) => node.isConnected)).toBe(true);
+    const bugCase = published(practiceData.cases).find((item) => item.fix)!;
+    const card = page
+      .locator('#practice')
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: bugCase.title }) });
+    await card.getByRole('button', { name: 'Correção', exact: true }).click();
+    await expect(card.getByRole('status')).toContainText('correção aplicada');
+    expect(errors).toEqual([]);
+  });
+
+  test('com JSON diferente do build, redesenha a Home sem erro de hidratação', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const [project] = published(projectData);
+    const release = await holdContent(
+      page,
+      'projects',
+      projectData.map((item) =>
+        item.id === project.id ? { ...item, name: 'Projeto renomeado' } : item,
+      ),
+    );
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: project.name, exact: true }),
+    ).toBeAttached();
+    const prerendered = await page
+      .getByRole('heading', { level: 1 })
+      .elementHandle();
+    release();
+    await waitForApp(page);
+    await expect(
+      page.getByRole('heading', { name: 'Projeto renomeado', exact: true }),
+    ).toBeAttached();
+    await expect(
+      page.getByRole('heading', { name: project.name, exact: true }),
+    ).toHaveCount(0);
+    expect(await prerendered!.evaluate((node) => node.isConnected)).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test('link direto para um projeto não exibe a Home pré-renderizada', async ({
+    page,
+  }) => {
+    const release = await holdContent(page, 'projects');
+    await page.goto('/#/projects/qa-recorder');
+    await expect(page.getByRole('status')).toContainText(
+      'Carregando portfólio…',
+    );
+    await expect(page.getByRole('status')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Renato Bonetti Neto.' }),
+    ).toHaveCount(0);
+    release();
+    await waitForApp(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'QA-Recorder.',
+    );
+  });
 });

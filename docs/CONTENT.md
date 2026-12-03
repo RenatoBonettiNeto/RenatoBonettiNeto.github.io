@@ -115,4 +115,4 @@ A ilustração do QA-Recorder é identificada como **visão conceitual**, não �
 
 `npm run validate:data` indica o arquivo e o campo inválido. O build e a CI não avançam com erros. Em execução, falhas HTTP, JSON malformado ou conteúdo inválido mostram uma mensagem recuperável com o botão **Tentar novamente**. Os detalhes ficam no console para diagnóstico.
 
-As mudanças ficam visíveis em produção depois de um novo deploy aprovado pela CI. Não existe painel administrativo nem persistência de edições no navegador.
+As mudanças ficam visíveis em produção depois de um novo deploy aprovado pela CI. O build também grava a Home pré-renderizada com os JSONs daquele momento; se um JSON for alterado sem novo build, a página continua correta, mas a Home é redesenhada no navegador em vez de aproveitar o HTML pronto. Não existe painel administrativo nem persistência de edições no navegador.

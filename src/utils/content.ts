@@ -97,6 +97,25 @@ export function navigation(data: PortfolioData): SectionLink[] {
   });
 }
 
+/** Indica se o hash corresponde à Home (`''`, `#/` ou `#/#secao`), a única rota pré-renderizada. */
+export function isHomeHash(hash: string): boolean {
+  return hash === '' || hash === '#' || hash === '#/' || hash.startsWith('#/#');
+}
+
+/**
+ * Impressão digital (FNV-1a) dos dados publicados. O HTML pré-renderizado só é
+ * hidratado quando os dados carregados no navegador são os mesmos do build.
+ */
+export function contentVersion(data: PortfolioData): string {
+  const text = JSON.stringify(data);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
 /** Converte a âncora simples de uma seção (`#about`) no formato do HashRouter (`#/#about`). */
 export function canonicalSectionHash(hash: string): string | null {
   return hash.startsWith('#') && sectionIds.includes(hash.slice(1))

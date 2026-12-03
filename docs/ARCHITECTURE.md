@@ -8,6 +8,18 @@ Os componentes recebem dados já validados. `schemas/content.ts` define os esque
 
 A carga é atômica: se um arquivo falhar, a página apresenta erro e permite tentar novamente. Isso evita publicar um perfil parcialmente carregado sem indicar a falha. Requests são cancelados quando o componente é desmontado.
 
+## Pré-renderização da Home
+
+No build, `npm run prerender` gera um bundle SSR de `src/entry-server.tsx` e grava o HTML da Home em `dist/index.html`, com os mesmos JSONs publicados em `dist/data`. O conteúdo aparece antes do JavaScript e fica legível para quem não executa scripts. O `<div id="root">` recebe `data-content-version`, um hash dos dados publicados.
+
+No navegador, a Home continua buscando os sete JSONs, o que preserva a carga atômica e a tela de erro. Com os dados carregados:
+
+- se a versão coincide com a do HTML e a rota ainda é a Home, o React hidrata o HTML existente e reaproveita os nós;
+- se os JSONs servidos mudaram depois do build, a Home é redesenhada do zero com os dados novos, sem erro de hidratação;
+- se a carga falha, a tela de erro substitui o HTML estático.
+
+Só a Home é pré-renderizada. Links diretos para outras rotas (`/#/projects/…`) são renderizados no cliente; um script no `<head>` oculta a Home estática até o React assumir, para que ela não pisque. O servidor usa um roteador estático com a mesma regra de `href` do HashRouter (`#/…`): a hidratação não corrige atributos, e um link `/projects/…` levaria ao 404 do Pages. O ano do rodapé vem do build (`__BUILD_YEAR__`), para que servidor e cliente gerem o mesmo texto. O atributo `data-app="ready"` no `<html>` indica que o React assumiu a página; os testes E2E esperam esse sinal antes de interagir.
+
 ## Roteamento no GitHub Pages
 
 O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) mantém a rota no fragmento da URL, que não é enviado ao servidor. Assim, o Pages precisa servir apenas `index.html`. Não há redirecionamento por 404 ou configuração remota de fallback.
@@ -27,13 +39,13 @@ O endereço `/projects/qa-recorder` sem `#` não é uma rota publicada. URLs des
 
 ## SEO e compartilhamento
 
-O HTML inicial contém título, descrição, canonical e Open Graph. O script de build atualiza esses valores a partir do perfil, além de gerar sitemap (apenas a URL raiz) e robots. `public/social-card.png` é uma imagem PNG 1200 × 630 para compartilhamento. O browser atualiza o título e a descrição ao abrir um projeto.
+O HTML inicial contém título, descrição, canonical, Open Graph e o conteúdo da Home pré-renderizado. O script de build atualiza esses valores a partir do perfil, além de gerar sitemap (apenas a URL raiz) e robots. `public/social-card.png` é uma imagem PNG 1200 × 630 para compartilhamento. O browser atualiza o título e a descrição ao abrir um projeto.
 
-Os crawlers de redes sociais normalmente não executam JavaScript nem consideram fragmentos como páginas independentes. Portanto, os detalhes dos projetos compartilham os metadados estáticos da Home; não há promessa de previews individuais ou SEO equivalente a SSR. O sitemap não lista fragmentos. Para SEO independente por projeto no futuro, adotar geração estática de HTML por rota ou SSR em hospedagem compatível.
+Os crawlers de redes sociais normalmente não executam JavaScript nem consideram fragmentos como páginas independentes. Com a pré-renderização, a Home é legível sem JavaScript; os detalhes dos projetos continuam renderizados no cliente e compartilham os metadados estáticos da Home, sem previews individuais. O sitemap não lista fragmentos. SEO independente por projeto exigiria HTML por rota em URLs sem fragmento (como `/projects/qa-recorder/`), o que implica trocar o HashRouter por rotas de caminho.
 
 ## Qualidade e entrega
 
-Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado e ausência de erros críticos; traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
+Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas, além da hidratação do HTML pré-renderizado sem divergências. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado, ausência de erros críticos, a Home sem JavaScript e a escolha entre hidratar e redesenhar; traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
 
 O workflow valida o código e o conteúdo, gera o build e testa esse mesmo artefato com Playwright antes de disponibilizá-lo ao deploy. Somente `main` pode publicar. Pull requests apenas validam. O job de validação tem leitura do repositório; somente o deploy recebe `pages: write` e `id-token: write`. Não há branch `gh-pages`.
 

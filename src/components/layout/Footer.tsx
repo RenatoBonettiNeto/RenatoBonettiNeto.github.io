@@ -11,7 +11,7 @@ export function Footer({ profile }: { profile: Profile }) {
           {profile.brand}
         </Link>
         <p>
-          © {new Date().getFullYear()} {profile.name}
+          © {__BUILD_YEAR__} {profile.name}
         </p>
       </div>
       <div className="footer-right">

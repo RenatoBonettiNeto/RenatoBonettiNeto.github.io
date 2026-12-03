@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
-import { usePortfolio } from './hooks/usePortfolio';
+import { usePortfolio, type ContentState } from './hooks/usePortfolio';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { ScrollManager } from './components/layout/ScrollManager';
@@ -8,9 +8,20 @@ import { Home } from './pages/Home';
 import { Project } from './pages/Project';
 import { NotFound } from './pages/NotFound';
 
-export default function App() {
+export default function App({
+  initial,
+  Router = HashRouter,
+}: {
+  initial?: ContentState;
+  /** A pré-renderização usa um roteador estático: HashRouter depende de `window`. */
+  Router?: ComponentType<{ children?: ReactNode }>;
+}) {
   const [attempt, setAttempt] = useState(0);
-  const state = usePortfolio(attempt);
+  const state = usePortfolio(attempt, initial);
+  useEffect(() => {
+    // O React assumiu a página (inclusive após hidratar o HTML pré-renderizado).
+    document.documentElement.dataset.app = 'ready';
+  }, []);
   if (state.status === 'loading')
     return (
       <main className="loading-screen" role="status">
@@ -41,7 +52,7 @@ export default function App() {
       </main>
     );
   return (
-    <HashRouter>
+    <Router>
       <a
         className="skip-link"
         href="#main-content"
@@ -65,6 +76,6 @@ export default function App() {
       </main>
       <Footer profile={state.data.profile} />
       <ScrollManager />
-    </HashRouter>
+    </Router>
   );
 }
