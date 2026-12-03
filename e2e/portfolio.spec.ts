@@ -317,6 +317,30 @@ test('âncora direta, página desconhecida e projeto inexistente', async ({
   );
 });
 
+test('âncoras simples abrem todas as seções do menu', async ({ page }) => {
+  await page.goto('/');
+  const links = page
+    .getByRole('navigation', {
+      name: 'Navegação principal',
+      includeHidden: true,
+    })
+    .getByRole('link', { includeHidden: true });
+  await expect(links.first()).toBeAttached();
+  const ids = await links.evaluateAll((links) =>
+    links
+      .map((link) => link.getAttribute('href')!)
+      .filter((href) => href.startsWith('#/#'))
+      .map((href) => href.split('#').at(-1)!),
+  );
+  expect(ids).toContain('practice');
+  for (const id of ids) {
+    await page.goto('about:blank');
+    await page.goto(`/#${id}`);
+    await expect(page, `Âncora #${id}`).toHaveURL(new RegExp(`/#/#${id}$`));
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+  }
+});
+
 test('navegação por teclado e acessibilidade do menu', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#about')).toBeAttached();

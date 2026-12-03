@@ -9,12 +9,14 @@ import {
   profileSchema,
 } from '../schemas/content';
 import {
+  canonicalSectionHash,
   formatMonth,
   formatPeriod,
   groupByCompany,
+  navigation,
   published,
 } from '../utils/content';
-import { experience, portfolio } from './fixtures';
+import { completePortfolio, experience, portfolio } from './fixtures';
 
 describe('publicação e ordenação', () => {
   it('ordena por order, remove invisíveis e preserva a entrada', () => {
@@ -36,6 +38,26 @@ describe('publicação e ordenação', () => {
         { ...experience, id: 'b' },
       ]).map((item) => item.id),
     ).toEqual(['a', 'b']);
+  });
+});
+describe('âncoras das seções', () => {
+  it('normaliza a âncora simples de todas as seções do menu', () => {
+    const ids = navigation(completePortfolio).map(({ id }) => id);
+    expect(ids).toContain('practice');
+    for (const id of ids)
+      expect(canonicalSectionHash(`#${id}`)).toBe(`#/#${id}`);
+  });
+  it('mantém rotas, a forma canônica e âncoras desconhecidas', () => {
+    for (const hash of [
+      '',
+      '#',
+      '#/',
+      '#/#about',
+      '#/projects/qa-recorder',
+      '#inexistente',
+      '#About',
+    ])
+      expect(canonicalSectionHash(hash)).toBeNull();
   });
 });
 describe('agrupamento de experiências', () => {

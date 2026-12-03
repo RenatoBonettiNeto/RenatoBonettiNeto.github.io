@@ -19,7 +19,7 @@ O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) mant�
 | Seção da Home       | `/#/#about`               |
 | Página desconhecida | `/#/qualquer-rota`        |
 
-As âncoras simples do escopo, como `/#about`, são normalizadas na entrada para `/#/#about`. Os links gerados já usam o formato canônico do roteador. O primeiro `#` separa o fragmento HTTP; o segundo é a âncora interna interpretada pelo React Router. `ScrollManager` posiciona a seção abaixo do cabeçalho fixo e move o foco para manter a navegação por teclado previsível.
+As âncoras simples das seções do menu, como `/#about`, são normalizadas na entrada para `/#/#about`; a lista vem da mesma definição que monta o menu. Os links gerados já usam o formato canônico do roteador. O primeiro `#` separa o fragmento HTTP; o segundo é a âncora interna interpretada pelo React Router. `ScrollManager` posiciona a seção abaixo do cabeçalho fixo e move o foco para manter a navegação por teclado previsível.
 
 O endereço `/projects/qa-recorder` sem `#` não é uma rota publicada. URLs desconhecidas dentro do roteador mostram a página 404 personalizada; caminhos HTTP desconhecidos continuam sujeitos à página 404 do GitHub Pages.
 

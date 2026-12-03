@@ -7,19 +7,16 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import './styles/index.css';
 import App from './App';
+import { canonicalSectionHash } from './utils/content';
 
 // Accept the brief's plain anchors as well as HashRouter's canonical /#/#section.
-if (
-  /^#(about|skills|experience|education|certifications|projects|contact)$/.test(
-    window.location.hash,
-  )
-) {
+const sectionHash = canonicalSectionHash(window.location.hash);
+if (sectionHash)
   window.history.replaceState(
     null,
     '',
-    `${window.location.pathname}${window.location.search}#/${window.location.hash}`,
+    `${window.location.pathname}${window.location.search}${sectionHash}`,
   );
-}
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

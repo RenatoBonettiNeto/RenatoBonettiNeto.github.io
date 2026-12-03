@@ -54,23 +54,54 @@ export function groupByCompany(experiences: Experience[]): CompanyExperience[] {
   });
 }
 
+/** Seções da Home na ordem do menu; `label` nulo oculta a seção sem dados. */
+const sections: {
+  id: string;
+  label: (data: PortfolioData) => string | null;
+}[] = [
+  { id: 'about', label: () => 'Sobre' },
+  {
+    id: 'skills',
+    label: (data) => (data.skills.length ? 'Competências' : null),
+  },
+  {
+    id: 'practice',
+    label: (data) => (data.practice.cases.length ? 'Na prática' : null),
+  },
+  {
+    id: 'experience',
+    label: (data) => (data.experiences.length ? 'Experiência' : null),
+  },
+  {
+    id: 'education',
+    label: (data) => (data.education.length ? 'Formação' : null),
+  },
+  {
+    id: 'certifications',
+    label: (data) =>
+      data.certifications.length ? learningLabel(data.certifications) : null,
+  },
+  {
+    id: 'projects',
+    label: (data) => (data.projects.length ? 'Projetos' : null),
+  },
+  { id: 'contact', label: () => 'Contato' },
+];
+
+const sectionIds = sections.map(({ id }) => id);
+
 export function navigation(data: PortfolioData): SectionLink[] {
-  return [
-    { id: 'about', label: 'Sobre' },
-    ...(data.skills.length ? [{ id: 'skills', label: 'Competências' }] : []),
-    ...(data.practice.cases.length
-      ? [{ id: 'practice', label: 'Na prática' }]
-      : []),
-    ...(data.experiences.length
-      ? [{ id: 'experience', label: 'Experiência' }]
-      : []),
-    ...(data.education.length ? [{ id: 'education', label: 'Formação' }] : []),
-    ...(data.certifications.length
-      ? [{ id: 'certifications', label: learningLabel(data.certifications) }]
-      : []),
-    ...(data.projects.length ? [{ id: 'projects', label: 'Projetos' }] : []),
-    { id: 'contact', label: 'Contato' },
-  ];
+  return sections.flatMap(({ id, label }) => {
+    const text = label(data);
+    return text ? [{ id, label: text }] : [];
+  });
+}
+
+/** Converte a âncora simples de uma seção (`#about`) no formato do HashRouter (`#/#about`). */
+export function canonicalSectionHash(hash: string): string | null {
+  return hash.startsWith('#') && sectionIds.includes(hash.slice(1))
+    ? `#/${hash}`
+    : null;
 }
 
 export function learningLabel(
