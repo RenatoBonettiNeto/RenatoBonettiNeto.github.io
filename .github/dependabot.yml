@@ -1,0 +1,25 @@
+# Atualizações de dependências e das actions fixadas por commit no workflow.
+# Correções de segurança dependem dos alertas do Dependabot ativos no repositório
+# (Settings > Advanced Security) e não esperam o cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Versões recém-publicadas só são propostas depois de alguns dias.
+    cooldown:
+      default-days: 7
+    groups:
+      dependencias:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

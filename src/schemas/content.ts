@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+// Valida sem gerar código com `new Function`: a CSP do site não libera
+// `unsafe-eval`, e até a sondagem do Zod seria registrada como violação.
+z.config({ jitless: true });
+
 const text = z.string().trim().min(1);
 const id = text.regex(
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/,

@@ -16,7 +16,8 @@ const siteUrl = profile.siteUrl.endsWith('/')
   ? profile.siteUrl
   : `${profile.siteUrl}/`;
 let html = await readFile('index.html', 'utf8');
-html = html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);
+// Substituições por função: `$&`, `$'` etc. vindos do JSON ficam literais.
+html = html.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`);
 for (const [selector, value] of Object.entries({
   'name="description"': description,
   'property="og:title"': title,
@@ -27,12 +28,12 @@ for (const [selector, value] of Object.entries({
 })) {
   html = html.replace(
     new RegExp(`(<meta\\s+${selector}\\s+content=")[^"]*(")`),
-    `$1${value.replaceAll('$', '$$$$')}$2`,
+    (_, start: string, end: string) => `${start}${value}${end}`,
   );
 }
 html = html.replace(
   /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
-  `$1${escape(siteUrl)}$2`,
+  (_, start: string, end: string) => `${start}${escape(siteUrl)}${end}`,
 );
 await writeFile('index.html', html);
 await writeFile(

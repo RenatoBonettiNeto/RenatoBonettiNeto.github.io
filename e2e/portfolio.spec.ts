@@ -1115,3 +1115,50 @@ test.describe('inspetor e animações da prática', () => {
     ).not.toHaveAttribute('aria-live', 'off');
   });
 });
+
+test.describe('segurança', () => {
+  type Watched = { violations: string[]; injected?: boolean };
+
+  test('a CSP do build não bloqueia o site e barra scripts injetados', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    // Registra violações desde o início do carregamento, antes dos scripts da página.
+    await page.addInitScript(() => {
+      const watched = window as unknown as Watched;
+      watched.violations = [];
+      document.addEventListener('securitypolicyviolation', (event) =>
+        watched.violations.push(
+          `${event.effectiveDirective} ${event.blockedURI}`,
+        ),
+      );
+    });
+    const violations = () =>
+      page.evaluate(() => (window as unknown as Watched).violations);
+
+    await open(page, '/');
+    await expect(
+      page.locator('meta[http-equiv="Content-Security-Policy"]'),
+    ).toHaveAttribute('content', /script-src 'self' 'sha256-[^']+'(;|$)/);
+    // Percorre a Home inteira (imagens, fontes, animações) e um projeto.
+    await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+    await page.getByRole('link', { name: 'Conhecer o projeto' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'QA-Recorder.',
+    );
+    expect(await violations()).toEqual([]);
+    expect(errors).toEqual([]);
+
+    // Um script inserido no DOM, como faria um XSS, não executa.
+    const ran = await page.evaluate(() => {
+      const script = document.createElement('script');
+      script.textContent = 'window.injected = true';
+      document.head.append(script);
+      return (window as unknown as Watched).injected === true;
+    });
+    expect(ran).toBe(false);
+    await expect
+      .poll(violations)
+      .toContainEqual(expect.stringMatching(/^script-src-elem inline$/));
+  });
+});
