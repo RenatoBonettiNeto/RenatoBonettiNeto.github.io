@@ -4,7 +4,7 @@
 
 React e TypeScript com Vite, Tailwind CSS e CSS para composição visual. A aplicação não usa backend, autenticação, banco de dados ou analytics. Inter e JetBrains Mono são distribuídas localmente pelo Fontsource, sem requisições a provedores de fontes em execução. Ícones são do Lucide React.
 
-Os componentes recebem dados já validados. `schemas/content.ts` define os esquemas Zod, e as tipagens são inferidas deles. O serviço carrega os seis JSONs em paralelo, valida, filtra `visible: false` e ordena por `order` sem alterar a entrada. Dados opcionais vazios não geram seções ou links.
+Os componentes recebem dados já validados. `schemas/content.ts` define os esquemas Zod, e as tipagens são inferidas deles. O serviço carrega os sete JSONs em paralelo, valida, filtra `visible: false` e ordena por `order` sem alterar a entrada. Dados opcionais vazios não geram seções ou links.
 
 A carga é atômica: se um arquivo falhar, a página apresenta erro e permite tentar novamente. Isso evita publicar um perfil parcialmente carregado sem indicar a falha. Requests são cancelados quando o componente é desmontado.
 

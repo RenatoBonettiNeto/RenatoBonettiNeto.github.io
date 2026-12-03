@@ -8,6 +8,7 @@ import {
   Experience,
   Skills,
 } from '../components/home/ProfessionalSections';
+import { Practice } from '../components/home/Practice';
 import { Projects } from '../components/home/Projects';
 import { Contact } from '../components/home/Contact';
 
@@ -21,6 +22,7 @@ export function Home({ data }: { data: PortfolioData }) {
       <Hero profile={data.profile} hasProjects={data.projects.length > 0} />
       <About data={data} />
       <Skills skills={data.skills} />
+      <Practice practice={data.practice} />
       <Experience experiences={data.experiences} />
       <Education education={data.education} />
       <Certifications certifications={data.certifications} />

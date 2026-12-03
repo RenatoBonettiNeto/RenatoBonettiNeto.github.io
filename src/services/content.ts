@@ -26,21 +26,30 @@ async function loadFile<T>(
 export async function loadPortfolio(
   signal?: AbortSignal,
 ): Promise<PortfolioData> {
-  const [profile, experiences, education, certifications, skills, projects] =
-    await Promise.all([
-      loadFile('profile', contentSchemas.profile, signal),
-      loadFile('experiences', contentSchemas.experiences, signal),
-      loadFile('education', contentSchemas.education, signal),
-      loadFile('certifications', contentSchemas.certifications, signal),
-      loadFile('skills', contentSchemas.skills, signal),
-      loadFile('projects', contentSchemas.projects, signal),
-    ]);
+  const [
+    profile,
+    experiences,
+    education,
+    certifications,
+    skills,
+    practice,
+    projects,
+  ] = await Promise.all([
+    loadFile('profile', contentSchemas.profile, signal),
+    loadFile('experiences', contentSchemas.experiences, signal),
+    loadFile('education', contentSchemas.education, signal),
+    loadFile('certifications', contentSchemas.certifications, signal),
+    loadFile('skills', contentSchemas.skills, signal),
+    loadFile('practice', contentSchemas.practice, signal),
+    loadFile('projects', contentSchemas.projects, signal),
+  ]);
   return {
     profile,
     experiences: published(experiences),
     education: published(education),
     certifications: published(certifications),
     skills: published(skills),
+    practice: { ...practice, cases: published(practice.cases) },
     projects: published(projects),
   };
 }

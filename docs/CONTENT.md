@@ -79,6 +79,18 @@ Para uma certificação concluída, `issueDate`, `expiryDate`, `credentialId` e 
 
 Em `skills.json`, cada categoria tem `id`, `name`, `description` opcional e uma lista `items` com pelo menos um item. Categorias adicionais aparecem automaticamente. Não são usados percentuais de domínio ou níveis artificiais.
 
+## Na prática
+
+`practice.json` alimenta a seção "Na prática", exibida após as competências. É um objeto com:
+
+- `note`: aviso opcional exibido abaixo dos cards. Mantenha claro quando os exemplos forem ilustrativos.
+- `steps`: etapas do fluxo de trabalho, cada uma com `title` e `description`. A lista vazia oculta o fluxo.
+- `cases`: cards de exemplo com `id`, `visible`, `order`, `kind` (`bug`, `test`, `sql` ou `api`), `title`, `description`, `file` (título da janela) e `code` (texto exibido; use `\n` para quebrar linhas).
+
+Casos `test`, `sql` e `api` aceitam `result` com `status` (`passed`, `failed` ou `info`) e `text`. Somente casos `bug` aceitam `fix`, que torna o card interativo (Bug → Correção → Reteste): `diff` é a lista de linhas com `type` (`add`, `remove` ou `context`) e `text`, com pelo menos uma linha adicionada ou removida; `retest` é a saída exibida no reteste.
+
+Sem casos visíveis, a seção e o link no menu não aparecem. **Não publique dados reais de clientes, empresas ou sistemas internos**: anonimize nomes, valores e identificadores.
+
 ## Projetos
 
 Use [projects.json](./examples/projects.json). Adicione um objeto à lista em `public/data/projects.json`:

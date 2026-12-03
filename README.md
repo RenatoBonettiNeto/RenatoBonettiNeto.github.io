@@ -32,7 +32,7 @@ npm run preview
 | `npm run format:check`  | Verificar formatação                                                |
 | `npm run lint`          | Análise estática                                                    |
 | `npm run typecheck`     | Verificar tipos                                                     |
-| `npm run validate:data` | Validar os seis JSONs e arquivos de assets referenciados            |
+| `npm run validate:data` | Validar os sete JSONs e arquivos de assets referenciados            |
 | `npm test`              | Testes unitários e de componentes                                   |
 | `npm run test:watch`    | Vitest interativo                                                   |
 | `npm run build`         | Validar dados, atualizar metadados, verificar tipos e gerar `dist/` |
@@ -52,7 +52,7 @@ No Linux da CI, o workflow instala também as dependências do sistema com `npx 
 
 ```text
 public/
-  data/                 # Perfil, experiências, formação, certificados, skills, projetos
+  data/                 # Perfil, experiências, formação, certificados, skills, casos práticos, projetos
   favicon.svg
   social-card.png
   robots.txt
@@ -91,6 +91,7 @@ Consulte o [guia de conteúdo](docs/CONTENT.md) para todos os campos e os [model
 | Formação                               | `public/data/education.json`      | [Modelo](docs/examples/education.json)                                 |
 | Certificações e estudos                | `public/data/certifications.json` | [Modelo](docs/examples/certifications.json)                            |
 | Competências                           | `public/data/skills.json`         | Categorias com `name` e lista `items`                                  |
+| Casos práticos                         | `public/data/practice.json`       | [Guia](docs/CONTENT.md#na-prática)                                     |
 | Projetos                               | `public/data/projects.json`       | [Modelo](docs/examples/projects.json)                                  |
 
 Registros usam `id`, `visible` e `order`. Datas desconhecidas permanecem nulas; datas conhecidas usam `AAAA-MM`. Listas sem registros visíveis não geram seções ou links no menu. Para publicar um modelo, substitua seu conteúdo e altere `visible` para `true`. Tudo dentro de `public/` é acessível publicamente, inclusive os JSONs com registros ocultos.

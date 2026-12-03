@@ -11,7 +11,7 @@ export function Projects({ projects }: Pick<PortfolioData, 'projects'>) {
   return (
     <Section
       id="projects"
-      eyebrow="03 / Projetos selecionados"
+      eyebrow="04 / Projetos selecionados"
       title="Ideias que viram ferramentas."
     >
       <div className="projects-grid">

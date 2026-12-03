@@ -5,6 +5,7 @@ import {
   contentSchemas,
   educationSchema,
   experienceSchema,
+  practiceCaseSchema,
   profileSchema,
 } from '../schemas/content';
 import { formatMonth, formatPeriod, published } from '../utils/content';
@@ -157,6 +158,43 @@ describe('esquemas', () => {
         issueDate: '2025-02',
         expiryDate: '2024-01',
       }).success,
+    ).toBe(false);
+  });
+});
+describe('casos práticos', () => {
+  const example = {
+    id: 'caso-exemplo',
+    kind: 'test',
+    title: 'Caso de exemplo',
+    description: 'Descrição de exemplo.',
+    file: 'exemplo.spec.ts',
+    code: "test('exemplo', async () => {});",
+  };
+  const fix = {
+    diff: [{ type: 'add', text: 'linha nova' }],
+    retest: '1 passed',
+  };
+  it('aceita correção apenas em casos do tipo bug', () => {
+    expect(practiceCaseSchema.safeParse(example).success).toBe(true);
+    expect(practiceCaseSchema.safeParse({ ...example, fix }).success).toBe(
+      false,
+    );
+    expect(
+      practiceCaseSchema.safeParse({ ...example, kind: 'bug', fix }).success,
+    ).toBe(true);
+  });
+  it('exige ao menos uma linha alterada no diff da correção', () => {
+    expect(
+      practiceCaseSchema.safeParse({
+        ...example,
+        kind: 'bug',
+        fix: { ...fix, diff: [{ type: 'context', text: 'sem alteração' }] },
+      }).success,
+    ).toBe(false);
+  });
+  it('rejeita casos com id duplicado', () => {
+    expect(
+      contentSchemas.practice.safeParse({ cases: [example, example] }).success,
     ).toBe(false);
   });
 });

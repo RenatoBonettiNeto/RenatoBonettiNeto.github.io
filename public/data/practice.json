@@ -1,0 +1,98 @@
+{
+  "note": "Exemplos ilustrativos com dados fictícios, que reproduzem situações comuns em sistemas ERP. Nenhum dado de cliente ou empresa é exibido.",
+  "steps": [
+    {
+      "title": "Entender",
+      "description": "Regra de negócio, requisito e impacto antes de testar."
+    },
+    {
+      "title": "Planejar",
+      "description": "Cenários positivos, negativos e valores-limite."
+    },
+    {
+      "title": "Executar",
+      "description": "Teste funcional, exploratório e validação no banco."
+    },
+    {
+      "title": "Automatizar",
+      "description": "Fluxos críticos viram testes E2E com Playwright."
+    },
+    {
+      "title": "Retestar",
+      "description": "Correção validada e regressão executada."
+    }
+  ],
+  "cases": [
+    {
+      "id": "bug-comissao",
+      "kind": "bug",
+      "title": "Do bug ao reteste",
+      "description": "Defeito registrado com passos, resultado esperado e evidência, acompanhado até a correção e o reteste automatizado.",
+      "file": "BUG-1042 · comissao-vendedor",
+      "code": "Severidade: Alta\nPassos:\n  1. Emitir pedido de R$ 1.000,00 com 10% de desconto\n  2. Faturar o pedido\n  3. Consultar a comissão do vendedor (5%)\nEsperado: R$ 45,00 (sobre o valor líquido)\nObtido:   R$ 50,00 (sobre o valor bruto)\nEvidência: consulta SQL e gravação do fluxo",
+      "fix": {
+        "diff": [
+          {
+            "type": "context",
+            "text": "function calcularComissao(pedido, vendedor) {"
+          },
+          { "type": "remove", "text": "  const base = pedido.valorBruto;" },
+          {
+            "type": "add",
+            "text": "  const base = pedido.valorBruto - pedido.desconto;"
+          },
+          {
+            "type": "context",
+            "text": "  return base * vendedor.percentualComissao;"
+          },
+          { "type": "context", "text": "}" }
+        ],
+        "retest": "✓ calcula comissão sobre o valor líquido (1.2s)\n✓ mantém comissão de pedido sem desconto (0.9s)\n✓ zera comissão de pedido cancelado (1.1s)\n\n3 passed · 0 failed"
+      },
+      "visible": true,
+      "order": 1
+    },
+    {
+      "id": "teste-faturamento",
+      "kind": "test",
+      "title": "Fluxo crítico automatizado",
+      "description": "Teste E2E com locators semânticos e massa de dados criada por fixture via API.",
+      "file": "pedido-faturamento.spec.ts",
+      "code": "test('fatura pedido e autoriza a NF-e', async ({ page, pedido }) => {\n  await page.goto(`/pedidos/${pedido.id}`);\n  await page.getByRole('button', { name: 'Faturar' }).click();\n\n  await expect(page.getByRole('status')).toHaveText('NF-e autorizada');\n  await expect(page.getByTestId('total-nota')).toHaveText('R$ 900,00');\n});",
+      "result": {
+        "status": "passed",
+        "text": "1 passed (4.8s) · massa criada pela fixture pedido"
+      },
+      "visible": true,
+      "order": 2
+    },
+    {
+      "id": "sql-nfe",
+      "kind": "sql",
+      "title": "Validação além da interface",
+      "description": "Consulta que confere se o total de cada nota bate com a soma dos itens.",
+      "file": "conferencia-nfe.sql",
+      "code": "SELECT n.numero, n.valor_total,\n       SUM(i.quantidade * i.valor_unitario - i.desconto) AS soma_itens\n  FROM nota_fiscal n\n  JOIN nota_fiscal_item i ON i.nota_id = n.id\n WHERE n.emissao >= CURRENT_DATE - INTERVAL '7 days'\n GROUP BY n.id, n.numero, n.valor_total\nHAVING n.valor_total <> SUM(i.quantidade * i.valor_unitario - i.desconto);",
+      "result": {
+        "status": "info",
+        "text": "0 linhas · totais das notas conferem com os itens"
+      },
+      "visible": true,
+      "order": 3
+    },
+    {
+      "id": "api-pedido",
+      "kind": "api",
+      "title": "Massa e contrato via API",
+      "description": "Criação do pedido usado no teste E2E, com validação de status e estrutura da resposta.",
+      "file": "POST /api/pedidos",
+      "code": "POST /api/pedidos\n{ \"clienteId\": 1201, \"itens\": [{ \"produtoId\": 88, \"quantidade\": 2 }], \"desconto\": 100.00 }\n\nHTTP/1.1 201 Created\n{ \"id\": 5531, \"status\": \"ABERTO\", \"total\": 900.00 }",
+      "result": {
+        "status": "passed",
+        "text": "201 Created · schema validado · id usado no teste E2E"
+      },
+      "visible": true,
+      "order": 4
+    }
+  ]
+}

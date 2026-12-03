@@ -155,6 +155,47 @@ export const projectSchema = z.object({
   links: z.array(z.object({ label: text, url: httpsUrl })).default([]),
 });
 
+export const practiceCaseSchema = z
+  .object({
+    ...base,
+    kind: z.enum(['bug', 'test', 'sql', 'api']),
+    title: text,
+    description: text,
+    file: text,
+    code: text,
+    result: z
+      .object({ status: z.enum(['passed', 'failed', 'info']), text })
+      .nullish(),
+    fix: z
+      .object({
+        diff: z
+          .array(
+            z.object({
+              type: z.enum(['add', 'remove', 'context']),
+              text: z.string(),
+            }),
+          )
+          .min(1),
+        retest: text,
+      })
+      .nullish(),
+  })
+  .superRefine((record, ctx) => {
+    if (record.fix && record.kind !== 'bug')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fix'],
+        message: 'Apenas casos do tipo bug podem ter correção.',
+      });
+    if (record.fix && !record.fix.diff.some((line) => line.type !== 'context'))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fix', 'diff'],
+        message:
+          'A correção precisa de ao menos uma linha adicionada ou removida.',
+      });
+  });
+
 function uniqueList<T extends z.ZodType<{ id: string }>>(schema: T) {
   return z.array(schema).superRefine((records, ctx) => {
     const ids = new Set<string>();
@@ -176,6 +217,11 @@ export const contentSchemas = {
   education: uniqueList(educationSchema),
   certifications: uniqueList(certificationSchema),
   skills: uniqueList(skillSchema),
+  practice: z.object({
+    note: text.nullish(),
+    steps: z.array(z.object({ title: text, description: text })).default([]),
+    cases: uniqueList(practiceCaseSchema),
+  }),
   projects: uniqueList(projectSchema).superRefine((records, ctx) => {
     const slugs = new Set<string>();
     records.forEach((record, index) => {

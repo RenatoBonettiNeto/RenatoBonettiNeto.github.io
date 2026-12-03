@@ -32,6 +32,9 @@ export function navigation(data: PortfolioData): SectionLink[] {
   return [
     { id: 'about', label: 'Sobre' },
     ...(data.skills.length ? [{ id: 'skills', label: 'Competências' }] : []),
+    ...(data.practice.cases.length
+      ? [{ id: 'practice', label: 'Na prática' }]
+      : []),
     ...(data.experiences.length
       ? [{ id: 'experience', label: 'Experiência' }]
       : []),

@@ -9,6 +9,7 @@ import {
   Education,
   Experience,
 } from '../components/home/ProfessionalSections';
+import { Practice } from '../components/home/Practice';
 import { portfolio, completePortfolio, experience } from './fixtures';
 import { formatMonth } from '../utils/content';
 
@@ -31,7 +32,7 @@ it('renderiza informações carregadas e oculta seções e links não configurad
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
     portfolio.profile.name,
   );
-  for (const id of ['about', 'skills', 'projects', 'contact'])
+  for (const id of ['about', 'skills', 'practice', 'projects', 'contact'])
     expect(document.getElementById(id)).toBeInTheDocument();
   for (const id of ['education', 'experience', 'certifications'])
     expect(document.getElementById(id)).not.toBeInTheDocument();
@@ -206,4 +207,39 @@ it('apresenta o currículo carregado com cursos, previsão de formação e conta
       'href',
       `mailto:${completePortfolio.profile.email}`,
     );
+});
+
+it('alterna o caso de bug entre defeito, correção e reteste', async () => {
+  const user = userEvent.setup();
+  render(<Practice practice={portfolio.practice} />);
+  const bugCase = portfolio.practice.cases.find((item) => item.fix)!;
+  const card = within(
+    screen.getByRole('heading', { name: bugCase.title }).closest('article')!,
+  );
+  const status = card.getByRole('status');
+  const button = (name: string) => card.getByRole('button', { name });
+  expect(button('Bug')).toHaveAttribute('aria-pressed', 'true');
+  expect(status).toHaveTextContent('bug encontrado');
+  expect(card.getByText(/Esperado:/)).toBeInTheDocument();
+  await user.click(button('Correção'));
+  expect(button('Correção')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('Bug')).toHaveAttribute('aria-pressed', 'false');
+  expect(status).toHaveTextContent('correção aplicada');
+  const diff = within(card.getByRole('figure', { name: 'Diff da correção' }));
+  const rendered = (role: 'insertion' | 'deletion') =>
+    diff.queryAllByRole(role).map((element) => element.textContent);
+  const expected = (type: 'add' | 'remove', prefix: string) =>
+    bugCase
+      .fix!.diff.filter((line) => line.type === type)
+      .map((line) => `${prefix}${line.text}\n`);
+  expect(rendered('insertion')).toEqual(expected('add', '+ '));
+  expect(rendered('deletion')).toEqual(expected('remove', '- '));
+  await user.click(button('Reteste'));
+  expect(status).toHaveTextContent('reteste aprovado');
+  expect(card.getByText(/passed/)).toBeInTheDocument();
+});
+
+it('oculta a seção prática quando não há casos publicados', () => {
+  render(<Practice practice={{ ...portfolio.practice, cases: [] }} />);
+  expect(document.getElementById('practice')).not.toBeInTheDocument();
 });

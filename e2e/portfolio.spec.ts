@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import projectData from '../public/data/projects.json' with { type: 'json' };
 import educationData from '../public/data/education.json' with { type: 'json' };
+import practiceData from '../public/data/practice.json' with { type: 'json' };
 import { published } from '../src/utils/content';
 import experienceExamples from '../docs/examples/experiences.json' with { type: 'json' };
 import educationExamples from '../docs/examples/education.json' with { type: 'json' };
@@ -9,6 +10,36 @@ import certificationExamples from '../docs/examples/certifications.json' with { 
 async function openMenu(page: Page) {
   const toggle = page.getByRole('button', { name: 'Abrir menu' });
   if (await toggle.isVisible()) await toggle.click();
+}
+
+async function headerLayoutProblems(page: Page) {
+  const navigation = page.getByRole('navigation', {
+    name: 'Navegação principal',
+  });
+  if (!(await navigation.isVisible())) return [];
+  const brand = await page
+    .getByRole('banner')
+    .getByRole('link', { name: /Página inicial/ })
+    .boundingBox();
+  return navigation.evaluate((nav, brandRight) => {
+    const problems: string[] = [];
+    for (const link of nav.querySelectorAll('a')) {
+      const box = link.getBoundingClientRect();
+      if (box.left < brandRight || box.right > innerWidth)
+        problems.push(`"${link.textContent}" fora do espaço do header`);
+    }
+    const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = new Set(
+        [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+      );
+      if (lines.size > 1)
+        problems.push(`"${node.textContent}" quebra em ${lines.size} linhas`);
+    }
+    return problems;
+  }, brand!.x + brand!.width);
 }
 
 test('ícones sociais exibem descrições no hover e no foco do teclado', async ({
@@ -250,7 +281,7 @@ test('links internos da home têm destinos válidos e não há overflow', async 
   expect(targets.length).toBeGreaterThan(0);
   for (const id of targets)
     await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  for (const width of [320, 390, 768, 801, 901, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
       await page.evaluate(
@@ -258,6 +289,9 @@ test('links internos da home têm destinos válidos e não há overflow', async 
       ),
       `Overflow em ${width}px`,
     ).toBe(true);
+    expect(await headerLayoutProblems(page), `Header em ${width}px`).toEqual(
+      [],
+    );
   }
 });
 
@@ -386,4 +420,75 @@ test('novos registros e projetos funcionam apenas com alterações nos JSONs', a
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'fora do roteiro',
   );
+});
+
+test('conteúdo dos cards da seção prática não ultrapassa o card', async ({
+  page,
+}) => {
+  await page.goto('/#/#practice');
+  const cards = page.locator('#practice').getByRole('article');
+  await expect(cards).toHaveCount(published(practiceData.cases).length);
+  for (const width of [390, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await cards.evaluateAll((elements) =>
+      elements.flatMap((card) => {
+        const limit = card.getBoundingClientRect().bottom;
+        const deepest = Math.max(
+          ...[...card.querySelectorAll('*')].map(
+            (child) => child.getBoundingClientRect().bottom,
+          ),
+        );
+        return deepest - limit > 1
+          ? [`${card.querySelector('h3')?.textContent}: ${deepest - limit}px`]
+          : [];
+      }),
+    );
+    expect(overflow, `Conteúdo além do card em ${width}px`).toEqual([]);
+  }
+});
+
+test('seção prática mostra o bug, a correção e o reteste pelo teclado', async ({
+  page,
+}) => {
+  await page.goto('/#/#practice');
+  const section = page.locator('#practice');
+  await expect(section).toBeInViewport();
+  await expect(
+    section
+      .getByRole('list', { name: 'Fluxo de trabalho' })
+      .getByRole('listitem'),
+  ).toHaveCount(practiceData.steps.length);
+  const bugCase = published(practiceData.cases).find((item) => item.fix)!;
+  const card = section
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: bugCase.title }) });
+  const status = card.getByRole('status');
+  const stage = (name: string) =>
+    card.getByRole('button', { name, exact: true });
+  const diff = card.getByRole('figure', { name: 'Diff da correção' });
+  const countLines = (type: string) =>
+    bugCase.fix!.diff.filter((line) => line.type === type).length;
+  await expect(stage('Bug')).toHaveAttribute('aria-pressed', 'true');
+  await expect(status).toContainText('bug encontrado');
+  await expect(diff).toHaveCount(0);
+
+  await stage('Bug').focus();
+  await page.keyboard.press('Tab');
+  await expect(stage('Correção')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(stage('Correção')).toHaveAttribute('aria-pressed', 'true');
+  await expect(stage('Bug')).toHaveAttribute('aria-pressed', 'false');
+  await expect(status).toContainText('correção aplicada');
+  await expect(diff.getByRole('insertion')).toHaveCount(countLines('add'));
+  await expect(diff.getByRole('deletion')).toHaveCount(countLines('remove'));
+
+  await page.keyboard.press('Tab');
+  await expect(stage('Reteste')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(stage('Reteste')).toHaveAttribute('aria-pressed', 'true');
+  await expect(status).toContainText('reteste aprovado');
+  await expect(diff).toHaveCount(0);
+  await expect(
+    card.getByText(bugCase.fix!.retest.split('\n').at(-1)!),
+  ).toBeVisible();
 });
