@@ -2,7 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import projectData from '../public/data/projects.json' with { type: 'json' };
 import educationData from '../public/data/education.json' with { type: 'json' };
 import practiceData from '../public/data/practice.json' with { type: 'json' };
-import { published } from '../src/utils/content';
+import experienceData from '../public/data/experiences.json' with { type: 'json' };
+import { contentSchemas } from '../src/schemas/content';
+import type { CompanyExperience } from '../src/types/content';
+import { groupByCompany, published } from '../src/utils/content';
 import experienceExamples from '../docs/examples/experiences.json' with { type: 'json' };
 import educationExamples from '../docs/examples/education.json' with { type: 'json' };
 import certificationExamples from '../docs/examples/certifications.json' with { type: 'json' };
@@ -491,4 +494,57 @@ test('seção prática mostra o bug, a correção e o reteste pelo teclado', asy
   await expect(
     card.getByText(bugCase.fix!.retest.split('\n').at(-1)!),
   ).toBeVisible();
+});
+
+test('experiências agrupadas por empresa: vínculo atual se desdobra na rolagem e as demais abrem pelo teclado', async ({
+  page,
+}) => {
+  const groups = groupByCompany(
+    published(contentSchemas.experiences.parse(experienceData)),
+  );
+  const current = groups.find((group) => group.current)!;
+  const collapsed = groups.find((group) => !group.current)!;
+  const section = page.locator('#experience');
+  const company = (group: CompanyExperience) =>
+    section.getByRole('button', { name: group.company, exact: true });
+  const roles = (group: CompanyExperience) =>
+    section.getByRole('list', { name: `Cargos em ${group.company}` });
+  const role = (group: CompanyExperience) =>
+    roles(group)
+      .getByRole('listitem')
+      .filter({
+        has: page.getByRole('heading', {
+          level: 4,
+          name: group.positions[0].position,
+          exact: true,
+        }),
+      });
+
+  await page.goto('/');
+  await expect(section).toBeAttached();
+  for (const group of groups)
+    await expect(company(group)).toHaveAttribute(
+      'aria-expanded',
+      String(group.current),
+    );
+
+  await expect(role(current)).toHaveCSS('opacity', '0');
+  await role(current).evaluate((element) =>
+    element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await expect(role(current)).toHaveCSS('opacity', '1');
+
+  await expect(roles(collapsed)).toBeHidden();
+  await company(collapsed).focus();
+  await page.keyboard.press('Enter');
+  await expect(company(collapsed)).toHaveAttribute('aria-expanded', 'true');
+  await expect(role(collapsed)).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(company(collapsed)).toHaveAttribute('aria-expanded', 'false');
+  await expect(roles(collapsed)).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(role(current)).toHaveCSS('animation-name', 'none');
+  await expect(role(current)).toHaveCSS('opacity', '1');
 });

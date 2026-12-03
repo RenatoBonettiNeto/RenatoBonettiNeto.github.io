@@ -1,14 +1,21 @@
+import { useId, useState } from 'react';
 import {
   ArrowUpRight,
   Award,
   Braces,
+  ChevronDown,
   Database,
   GitBranch,
   GraduationCap,
   ScanLine,
 } from 'lucide-react';
-import type { PortfolioData } from '../../types/content';
-import { formatMonth, formatPeriod, learningLabel } from '../../utils/content';
+import type { CompanyExperience, PortfolioData } from '../../types/content';
+import {
+  formatMonth,
+  formatPeriod,
+  groupByCompany,
+  learningLabel,
+} from '../../utils/content';
 import { Section } from '../common/Section';
 import { Tags } from '../common/Tags';
 import { ExternalLink } from '../common/ExternalLink';
@@ -104,28 +111,66 @@ export function Experience({
       title="Qualidade na prática."
     >
       <ol className="timeline">
-        {experiences.map((item) => (
-          <li key={item.id}>
-            <div className="timeline-meta">
-              {formatPeriod(item.startDate, item.endDate, item.current) && (
-                <p className="mono">
-                  {formatPeriod(item.startDate, item.endDate, item.current)}
-                </p>
-              )}
-              {item.current && (
-                <span className="status-label">Vínculo atual</span>
-              )}
-            </div>
-            <article>
-              <h3>{item.position}</h3>
-              <p className="company">{item.company}</p>
-              {item.description && <p>{item.description}</p>}
-              <Tags items={item.technologies} />
-            </article>
-          </li>
+        {groupByCompany(experiences).map((group) => (
+          <CompanyTimelineItem key={group.company} group={group} />
         ))}
       </ol>
     </Section>
+  );
+}
+
+function CompanyTimelineItem({ group }: { group: CompanyExperience }) {
+  const [open, setOpen] = useState(group.current);
+  const panelId = useId();
+  const period = formatPeriod(group.startDate, group.endDate, group.current);
+  return (
+    <li className={group.current ? 'is-current' : undefined}>
+      <div className="timeline-meta">
+        {period && <p className="mono">{period}</p>}
+        {group.current && <span className="status-label">Vínculo atual</span>}
+      </div>
+      <article>
+        <h3>
+          <button
+            type="button"
+            className="company-toggle"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen(!open)}
+          >
+            {group.company}
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+        </h3>
+        {!open && (
+          <p className="company-summary">
+            {group.positions.map((item) => item.position).join(' · ')}
+          </p>
+        )}
+        <ol
+          id={panelId}
+          className="role-list"
+          aria-label={`Cargos em ${group.company}`}
+          hidden={!open}
+        >
+          {group.positions.map((item) => {
+            const rolePeriod = formatPeriod(
+              item.startDate,
+              item.endDate,
+              item.current,
+            );
+            return (
+              <li key={item.id} className="role">
+                <h4>{item.position}</h4>
+                {rolePeriod && <p className="mono role-period">{rolePeriod}</p>}
+                {item.description && <p>{item.description}</p>}
+                <Tags items={item.technologies} />
+              </li>
+            );
+          })}
+        </ol>
+      </article>
+    </li>
   );
 }
 

@@ -8,7 +8,12 @@ import {
   practiceCaseSchema,
   profileSchema,
 } from '../schemas/content';
-import { formatMonth, formatPeriod, published } from '../utils/content';
+import {
+  formatMonth,
+  formatPeriod,
+  groupByCompany,
+  published,
+} from '../utils/content';
 import { experience, portfolio } from './fixtures';
 
 describe('publicação e ordenação', () => {
@@ -31,6 +36,49 @@ describe('publicação e ordenação', () => {
         { ...experience, id: 'b' },
       ]).map((item) => item.id),
     ).toEqual(['a', 'b']);
+  });
+});
+describe('agrupamento de experiências', () => {
+  const role = (id: string, company: string, extra: object = {}) =>
+    experienceSchema.parse({
+      ...experience,
+      current: false,
+      endDate: null,
+      id,
+      company,
+      ...extra,
+    });
+  it('agrupa por empresa na ordem da primeira aparição, sem reordenar cargos', () => {
+    const groups = groupByCompany([
+      role('a-atual', 'A', { startDate: '2025-09', current: true }),
+      role('b-unico', 'B', { startDate: '2026-04', endDate: '2026-06' }),
+      role('a-antigo', 'A', { startDate: '2024-06', endDate: '2025-09' }),
+    ]);
+    expect(groups.map((group) => group.company)).toEqual(['A', 'B']);
+    expect(groups[0].positions.map((item) => item.id)).toEqual([
+      'a-atual',
+      'a-antigo',
+    ]);
+  });
+  it('calcula o período total e o vínculo atual da empresa', () => {
+    const [current, past, undated] = groupByCompany([
+      role('a1', 'A', { startDate: '2024-06', endDate: '2025-09' }),
+      role('a2', 'A', { startDate: '2025-09', current: true }),
+      role('b1', 'B', { startDate: '2023-01', endDate: '2024-04' }),
+      role('b2', 'B', { startDate: '2024-04', endDate: '2024-07' }),
+      role('c1', 'C', { startDate: null }),
+    ]);
+    expect(current).toMatchObject({
+      startDate: '2024-06',
+      endDate: null,
+      current: true,
+    });
+    expect(past).toMatchObject({
+      startDate: '2023-01',
+      endDate: '2024-07',
+      current: false,
+    });
+    expect(undated).toMatchObject({ startDate: null, endDate: null });
   });
 });
 describe('datas', () => {

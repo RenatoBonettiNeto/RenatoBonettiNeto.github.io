@@ -1,4 +1,9 @@
-import type { PortfolioData, SectionLink } from '../types/content';
+import type {
+  CompanyExperience,
+  Experience,
+  PortfolioData,
+  SectionLink,
+} from '../types/content';
 
 export function published<T extends { visible: boolean; order: number }>(
   records: T[],
@@ -26,6 +31,27 @@ export function formatPeriod(
   const from = formatMonth(start);
   const to = current ? 'Atual' : formatMonth(end);
   return [from, to].filter(Boolean).join(' — ') || null;
+}
+
+/** Agrupa cargos pelo texto exato de `company`, na ordem da primeira aparição. */
+export function groupByCompany(experiences: Experience[]): CompanyExperience[] {
+  const groups = new Map<string, Experience[]>();
+  for (const item of experiences)
+    groups.set(item.company, [...(groups.get(item.company) ?? []), item]);
+  return [...groups].map(([company, positions]) => {
+    const current = positions.some((item) => item.current);
+    const known = (dates: (string | null | undefined)[]) =>
+      dates.filter((date): date is string => !!date).sort();
+    return {
+      company,
+      positions,
+      current,
+      startDate: known(positions.map((item) => item.startDate))[0] ?? null,
+      endDate: current
+        ? null
+        : (known(positions.map((item) => item.endDate)).at(-1) ?? null),
+    };
+  });
 }
 
 export function navigation(data: PortfolioData): SectionLink[] {

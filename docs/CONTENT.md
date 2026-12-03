@@ -55,6 +55,8 @@ Para um vínculo atual, use `current: true` e `endDate: null`. Para um vínculo 
 
 Quando as atividades de um cargo não forem informadas pela fonte, `description` pode ser `null` ou omitida; nenhum texto substituto é criado.
 
+Cada registro é um cargo. Registros com o mesmo `company` (texto idêntico) são agrupados em um único item da linha do tempo, com o período total na empresa; os cargos seguem a ordem de `order`. A empresa com vínculo atual aparece aberta, e seus cargos se desdobram conforme a rolagem (sem animação quando o sistema pede movimento reduzido). As demais ficam recolhidas, mostrando apenas os cargos em uma linha, e abrem pelo botão com o nome da empresa.
+
 ## Formação
 
 Use [education.json](./examples/education.json) como modelo de `public/data/education.json`. Preencha `course`, `institution`, `startDate`, `endDate` e `status`:

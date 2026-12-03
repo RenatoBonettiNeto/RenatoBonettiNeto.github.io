@@ -243,3 +243,55 @@ it('oculta a seção prática quando não há casos publicados', () => {
   render(<Practice practice={{ ...portfolio.practice, cases: [] }} />);
   expect(document.getElementById('practice')).not.toBeInTheDocument();
 });
+
+it('agrupa experiências por empresa com o vínculo atual aberto e as demais expansíveis', async () => {
+  const user = userEvent.setup();
+  const past = { current: false, startDate: '2020-01', endDate: '2022-12' };
+  render(
+    <Experience
+      experiences={[
+        { ...experience, id: 'atual', company: 'Atual', position: 'QA' },
+        {
+          ...experience,
+          ...past,
+          id: 'atual-suporte',
+          company: 'Atual',
+          position: 'Suporte',
+          startDate: '2023-01',
+        },
+        {
+          ...experience,
+          ...past,
+          id: 'antiga',
+          company: 'Antiga',
+          position: 'Estágio',
+        },
+      ]}
+    />,
+  );
+  const company = (name: string) => screen.getByRole('button', { name });
+  const panel = (name: string) =>
+    document.getElementById(company(name).getAttribute('aria-controls')!);
+  const role = (name: string) =>
+    screen.queryByRole('heading', { level: 4, name });
+
+  expect(company('Atual')).toHaveAttribute('aria-expanded', 'true');
+  expect(panel('Atual')).toBeVisible();
+  expect(role('QA')).toBeInTheDocument();
+  expect(role('Suporte')).toBeInTheDocument();
+  expect(screen.getByText('jan. de 2023 — Atual')).toBeInTheDocument();
+
+  expect(company('Antiga')).toHaveAttribute('aria-expanded', 'false');
+  expect(panel('Antiga')).not.toBeVisible();
+  expect(role('Estágio')).not.toBeInTheDocument();
+  expect(screen.getByText('Estágio', { selector: 'p' })).toBeVisible();
+
+  await user.click(company('Antiga'));
+  expect(company('Antiga')).toHaveAttribute('aria-expanded', 'true');
+  expect(panel('Antiga')).toBeVisible();
+  expect(role('Estágio')).toBeInTheDocument();
+
+  await user.click(company('Atual'));
+  expect(company('Atual')).toHaveAttribute('aria-expanded', 'false');
+  expect(role('QA')).not.toBeInTheDocument();
+});
