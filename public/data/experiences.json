@@ -38,6 +38,18 @@
     "order": 2
   },
   {
+    "id": "unibave-instrutor-banco-dados",
+    "company": "UNIBAVE",
+    "position": "Instrutor do curso “Banco de Dados”",
+    "startDate": "2026-04",
+    "endDate": "2026-06",
+    "current": false,
+    "description": "Atividade complementar promovida pelo curso de Sistemas de Informação, com carga horária de 50 horas. Ensino de bancos de dados relacionais com PostgreSQL, incluindo consultas SQL, inserção, atualização e exclusão de dados, definição de estruturas e consultas avançadas, além de introdução a bancos de dados não relacionais com MongoDB.",
+    "technologies": ["PostgreSQL", "SQL", "MongoDB"],
+    "visible": true,
+    "order": 3
+  },
+  {
     "id": "mkm-analista-noc",
     "company": "MKM Internet Solution Provider",
     "position": "Analista de NOC",
@@ -53,7 +65,7 @@
       "Comunicação técnica"
     ],
     "visible": true,
-    "order": 3
+    "order": 4
   },
   {
     "id": "mkm-apoio-usuario-informatica",
@@ -71,7 +83,7 @@
       "Tecnologia da informação"
     ],
     "visible": true,
-    "order": 4
+    "order": 5
   },
   {
     "id": "ibmf-planejamento-producao",
@@ -88,7 +100,7 @@
       "Controle de estoque"
     ],
     "visible": true,
-    "order": 5
+    "order": 6
   },
   {
     "id": "ibmf-auxiliar-almoxarifado",
@@ -104,7 +116,7 @@
       "Trabalho em equipe"
     ],
     "visible": true,
-    "order": 6
+    "order": 7
   },
   {
     "id": "ibmf-linha-producao",
@@ -116,7 +128,7 @@
     "description": "Abastecimento da linha de produção e apoio às atividades operacionais, seguindo procedimentos e padrões definidos para manter o fluxo de materiais e a continuidade do processo produtivo.",
     "technologies": ["Trabalho em equipe", "Disciplina Operacional"],
     "visible": true,
-    "order": 7
+    "order": 8
   },
   {
     "id": "senai-linha-producao",
@@ -133,6 +145,6 @@
       "Processos industriais"
     ],
     "visible": true,
-    "order": 8
+    "order": 9
   }
 ]
