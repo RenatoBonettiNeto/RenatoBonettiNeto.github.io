@@ -19,6 +19,7 @@ import {
 import { Section } from '../common/Section';
 import { Tags } from '../common/Tags';
 import { ExternalLink } from '../common/ExternalLink';
+import { Inspected, quoted } from '../common/Inspector';
 
 export function About({ data }: { data: PortfolioData }) {
   return (
@@ -104,6 +105,9 @@ export function Experience({
   experiences,
 }: Pick<PortfolioData, 'experiences'>) {
   if (!experiences.length) return null;
+  const groups = groupByCompany(experiences);
+  // O inspetor destaca o vínculo atual (o primeiro, se houver mais de um).
+  const inspected = groups.find((group) => group.current);
   return (
     <Section
       id="experience"
@@ -111,18 +115,40 @@ export function Experience({
       title="Qualidade na prática."
     >
       <ol className="timeline">
-        {groupByCompany(experiences).map((group) => (
-          <CompanyTimelineItem key={group.company} group={group} />
+        {groups.map((group) => (
+          <CompanyTimelineItem
+            key={group.company}
+            group={group}
+            inspect={group === inspected}
+          />
         ))}
       </ol>
     </Section>
   );
 }
 
-function CompanyTimelineItem({ group }: { group: CompanyExperience }) {
+function CompanyTimelineItem({
+  group,
+  inspect,
+}: {
+  group: CompanyExperience;
+  inspect: boolean;
+}) {
   const [open, setOpen] = useState(group.current);
   const panelId = useId();
   const period = formatPeriod(group.startDate, group.endDate, group.current);
+  const toggle = (
+    <button
+      type="button"
+      className="company-toggle"
+      aria-expanded={open}
+      aria-controls={panelId}
+      onClick={() => setOpen(!open)}
+    >
+      {group.company}
+      <ChevronDown size={18} aria-hidden="true" />
+    </button>
+  );
   return (
     <li className={group.current ? 'is-current' : undefined}>
       <div className="timeline-meta">
@@ -131,16 +157,17 @@ function CompanyTimelineItem({ group }: { group: CompanyExperience }) {
       </div>
       <article>
         <h3>
-          <button
-            type="button"
-            className="company-toggle"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen(!open)}
-          >
-            {group.company}
-            <ChevronDown size={18} aria-hidden="true" />
-          </button>
+          {inspect ? (
+            <Inspected
+              hash="#experience"
+              locator={`getByRole('button', { name: ${quoted(group.company)}, exact: true })`}
+              assertion={`toHaveAttribute('aria-expanded', '${open}')`}
+            >
+              {toggle}
+            </Inspected>
+          ) : (
+            toggle
+          )}
         </h3>
         {!open && (
           <p className="company-summary">

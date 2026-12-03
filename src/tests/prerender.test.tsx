@@ -44,6 +44,9 @@ function serverPage() {
 }
 
 async function hydrate(container: HTMLElement, content: PortfolioData) {
+  // O `act` do React exige declarar o ambiente de testes (o RTL faz isso nos
+  // próprios helpers); sem isso, atualizações após a hidratação geram avisos.
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const recoverable: unknown[] = [];
   await act(async () => {
     root = hydrateRoot(
@@ -95,6 +98,26 @@ describe('pré-renderização da Home', () => {
     expect(within(card).getByRole('status')).toHaveTextContent(
       'correção aplicada',
     );
+  });
+
+  it('com o inspetor pausado na visita anterior, hidrata sem divergências e oferece retomar', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    // O script do <head> aplica a preferência salva antes da hidratação.
+    document.documentElement.dataset.inspector = 'off';
+    const container = serverPage();
+    // O HTML do build é o mesmo para todos: inspetor ligado.
+    expect(
+      within(container).getByRole('button', { name: 'Pausar inspetor' }),
+    ).toBeInTheDocument();
+    try {
+      expect(await hydrate(container, data)).toEqual([]);
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('button', { name: 'Retomar inspetor' }),
+      ).toBeInTheDocument();
+    } finally {
+      delete document.documentElement.dataset.inspector;
+    }
   });
 
   it('acusa divergência quando os dados diferem do HTML (controle negativo)', async () => {

@@ -1,9 +1,10 @@
 import { ArrowRight, ArrowUpRight, Code2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { PortfolioData } from '../../types/content';
+import type { PortfolioData, Project } from '../../types/content';
 import { Section } from '../common/Section';
 import { Tags } from '../common/Tags';
 import { ExternalLink } from '../common/ExternalLink';
+import { Inspected, quoted } from '../common/Inspector';
 import { ProjectVisual } from '../projects/ProjectVisual';
 
 export function Projects({ projects }: Pick<PortfolioData, 'projects'>) {
@@ -49,9 +50,19 @@ export function Projects({ projects }: Pick<PortfolioData, 'projects'>) {
                 </span>{' '}
                 {project.category}
               </p>
-              <h3>
-                <Link to={`/projects/${project.slug}`}>{project.name}</Link>
-              </h3>
+              {index === 0 ? (
+                // O inspetor destaca o projeto principal, o primeiro da lista.
+                <Inspected
+                  block
+                  hash="#projects"
+                  locator={`getByRole('heading', { name: ${quoted(project.name)}, exact: true })`}
+                  assertion="toBeInViewport()"
+                >
+                  <ProjectTitle project={project} />
+                </Inspected>
+              ) : (
+                <ProjectTitle project={project} />
+              )}
               <p className="project-summary">{project.summary}</p>
               <p>{project.description}</p>
               <Tags items={project.technologies} />
@@ -73,5 +84,13 @@ export function Projects({ projects }: Pick<PortfolioData, 'projects'>) {
         ))}
       </div>
     </Section>
+  );
+}
+
+function ProjectTitle({ project }: { project: Project }) {
+  return (
+    <h3>
+      <Link to={`/projects/${project.slug}`}>{project.name}</Link>
+    </h3>
   );
 }

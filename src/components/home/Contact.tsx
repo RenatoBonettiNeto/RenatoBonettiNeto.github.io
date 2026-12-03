@@ -13,7 +13,7 @@ export function Contact({ profile }: { profile: Profile }) {
         <p className="eyebrow">05 / Próximo passo</p>
         <h2 id="contact-title">{profile.contactHeadline}</h2>
         <p>{profile.contactText}</p>
-        <SocialLinks profile={profile} labeled />
+        <SocialLinks profile={profile} labeled inspectEmail />
       </div>
       <ArrowUpRight
         className="contact-arrow"

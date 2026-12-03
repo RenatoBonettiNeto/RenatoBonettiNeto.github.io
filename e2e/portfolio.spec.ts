@@ -1,4 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type JSHandle,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import projectData from '../public/data/projects.json' with { type: 'json' };
 import educationData from '../public/data/education.json' with { type: 'json' };
 import practiceData from '../public/data/practice.json' with { type: 'json' };
@@ -638,6 +644,11 @@ test.describe('Home pré-renderizada', () => {
         await expect(
           page.getByRole('heading', { name: project.name, exact: true }),
         ).toBeAttached();
+      // O inspetor da Hero vem no HTML (só CSS); o botão de pausa exige JavaScript.
+      await expect(page.getByTestId('inspector')).toHaveCount(2);
+      await expect(
+        page.getByRole('button', { name: 'Pausar inspetor' }),
+      ).toBeHidden();
       // O código dos cards vem completo, sem depender da animação.
       const example = published(practiceData.cases).find((item) => !item.fix)!;
       await expect(page.getByText(example.code.split('\n')[0])).toBeVisible();
@@ -723,7 +734,113 @@ test.describe('Home pré-renderizada', () => {
   });
 });
 
-test.describe('animações da Hero e da prática', () => {
+/** Valor literal no código exibido pelo inspetor. */
+type Literal = string | number | boolean | RegExp | { [key: string]: Literal };
+
+/**
+ * Lê o código exibido pelo inspetor, como
+ * `getByRole('link', { name: /e-mail/ }).filter({ hasText: '@' })`, em uma
+ * lista de chamadas com argumentos literais.
+ */
+function parseCalls(source: string) {
+  const pattern =
+    /\s*('(?:\\.|[^'\\])*'|\/(?:\\.|[^/\\])+\/[a-z]*|\w+|[(){}:,.])\s*/y;
+  const tokens: string[] = [];
+  while (pattern.lastIndex < source.length) {
+    const match = pattern.exec(source);
+    if (!match) throw new Error(`Código inválido no inspetor: ${source}`);
+    tokens.push(match[1]);
+  }
+  let position = 0;
+  const next = () => tokens[position++] ?? '';
+  const take = (token: string) => {
+    if (next() !== token)
+      throw new Error(`Esperado "${token}" no código do inspetor: ${source}`);
+  };
+  function literal(): Literal {
+    const token = next();
+    if (token === '{') {
+      const object: Record<string, Literal> = {};
+      while (tokens[position] !== '}') {
+        const key = next();
+        take(':');
+        object[key] = literal();
+        if (tokens[position] === ',') position++;
+      }
+      take('}');
+      return object;
+    }
+    if (token.startsWith("'"))
+      return token.slice(1, -1).replace(/\\(.)/g, '$1');
+    if (token.startsWith('/')) {
+      const end = token.lastIndexOf('/');
+      return new RegExp(token.slice(1, end), token.slice(end + 1));
+    }
+    if (/^\d+$/.test(token)) return Number(token);
+    if (token === 'true' || token === 'false') return token === 'true';
+    throw new Error(
+      `Valor inesperado "${token}" no código do inspetor: ${source}`,
+    );
+  }
+  const calls: { name: string; args: Literal[] }[] = [];
+  for (;;) {
+    const name = next();
+    take('(');
+    const args: Literal[] = [];
+    while (tokens[position] !== ')') {
+      args.push(literal());
+      if (tokens[position] === ',') position++;
+    }
+    take(')');
+    calls.push({ name, args });
+    if (position === tokens.length) return calls;
+    take('.');
+  }
+}
+
+/** Monta, na página, o locator exibido pelo inspetor. */
+function locateFrom(page: Page, source: string) {
+  let scope: Page | Locator = page;
+  for (const { name, args } of parseCalls(source)) {
+    expect(['getByRole', 'filter'], source).toContain(name);
+    const methods = scope as unknown as Record<
+      string,
+      (...args: Literal[]) => Locator
+    >;
+    scope = methods[name](...args);
+  }
+  return scope as Locator;
+}
+
+/** Executa sobre o alvo a asserção exibida pelo inspetor. */
+async function assertFrom(target: Locator, source: string) {
+  const [{ name, args }, ...rest] = parseCalls(source);
+  expect(rest, source).toEqual([]);
+  expect(
+    ['toBeVisible', 'toBeEnabled', 'toBeInViewport', 'toHaveAttribute'],
+    source,
+  ).toContain(name);
+  const matchers = expect(target, source) as unknown as Record<
+    string,
+    (...args: Literal[]) => Promise<void>
+  >;
+  await matchers[name](...args);
+}
+
+/** Destaque do inspetor ao lado do alvo, no mesmo invólucro (ou `null`). */
+const inspectorOf = (target: Locator) =>
+  target.evaluateHandle((element) =>
+    element.parentElement!.querySelector(':scope > [data-testid="inspector"]'),
+  );
+
+const hasInspector = async (target: Locator) =>
+  (await inspectorOf(target)).evaluate((node) => node !== null);
+
+/** Indica se o nó ainda está na página (uma nova inspeção recria o destaque). */
+const isConnected = (handle: JSHandle) =>
+  handle.evaluate((node) => (node as Node | null)?.isConnected ?? false);
+
+test.describe('inspetor e animações da prática', () => {
   const bugCase = published(practiceData.cases).find((item) => item.fix)!;
   const testCase = published(practiceData.cases).find(
     (item) => item.kind === 'test',
@@ -734,11 +851,24 @@ test.describe('animações da Hero e da prática', () => {
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: title }) });
 
+  const currentCompany = groupByCompany(
+    published(contentSchemas.experiences.parse(experienceData)),
+  ).find((group) => group.current)!;
+  const [mainProject] = published(projectData);
+  /** Alvos do inspetor fora da Hero, como o visitante os encontra rolando a página. */
+  const inspectedTargets = (page: Page) => ({
+    company: page
+      .locator('#experience')
+      .getByRole('button', { name: currentCompany.company, exact: true }),
+    project: page.getByRole('heading', { name: mainProject.name, exact: true }),
+    email: page.locator('#contact').getByRole('link', { name: /e-mail/ }),
+  });
+
   test('inspetor da Hero dura menos de 5 s, some ao final e não bloqueia cliques', async ({
     page,
   }) => {
     await open(page, '/');
-    const inspectors = page.getByTestId('hero-inspector');
+    const inspectors = page.getByTestId('inspector');
     await expect(inspectors).toHaveCount(2);
     const endings = await inspectors.evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -765,6 +895,133 @@ test.describe('animações da Hero e da prática', () => {
     await page.getByRole('link', { name: 'Explorar projetos' }).click();
     await expect(page).toHaveURL(/#\/#projects$/);
     await expect(inspectors.first()).toHaveCSS('visibility', 'hidden');
+  });
+
+  test('cada destaque do inspetor mostra um locator e uma asserção verdadeiros', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    const inspectors = page.getByTestId('inspector');
+    await expect(inspectors).toHaveCount(2);
+    // Fora da Hero, o destaque aparece quando o alvo chega à tela.
+    for (const target of Object.values(inspectedTargets(page))) {
+      expect(await hasInspector(target)).toBe(false);
+      await target.scrollIntoViewIfNeeded();
+      await expect.poll(() => hasInspector(target)).toBe(true);
+    }
+    await expect(inspectors).toHaveCount(5);
+
+    for (const overlay of await inspectors.all()) {
+      const [locatorCode, assertionCode] = (await overlay.textContent())!.split(
+        '✓',
+      );
+      // O locator exibido encontra um único elemento: o contornado pelo destaque.
+      const target = locateFrom(page, locatorCode);
+      await expect(target, locatorCode).toHaveCount(1);
+      const contoured = await overlay.evaluate(
+        (node, element) => {
+          const outer = node.getBoundingClientRect();
+          const inner = element!.getBoundingClientRect();
+          return (
+            node.parentElement!.contains(element) &&
+            outer.left <= inner.left &&
+            outer.top <= inner.top &&
+            outer.right >= inner.right &&
+            outer.bottom >= inner.bottom
+          );
+        },
+        await target.elementHandle(),
+      );
+      expect(contoured, locatorCode).toBe(true);
+      // E a asserção exibida como aprovada passa de fato.
+      await target.scrollIntoViewIfNeeded();
+      await assertFrom(target, assertionCode);
+    }
+  });
+
+  test('a Hero repete a inspeção enquanto está na tela e recomeça ao voltar ao início', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await open(page, '/');
+    const title = page.getByTestId('inspector').first();
+    const first = await title.elementHandle();
+    await page.clock.fastForward(6_000);
+    await expect.poll(() => isConnected(first!)).toBe(false);
+
+    // Fora da tela, a Hero não repete.
+    const { email } = inspectedTargets(page);
+    await email.scrollIntoViewIfNeeded();
+    await expect.poll(() => hasInspector(email)).toBe(true);
+    const offscreen = await title.elementHandle();
+    await page.clock.fastForward(20_000);
+    expect(await isConnected(offscreen!)).toBe(true);
+
+    await page.getByRole('link', { name: 'Voltar ao início' }).click();
+    await expect.poll(() => isConnected(offscreen!)).toBe(false);
+    await expect(title).toHaveCSS('animation-name', 'inspect');
+  });
+
+  test('o menu reinicia a inspeção da seção, mesmo com ela já na tela', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await open(page, '/');
+    const { company } = inspectedTargets(page);
+    const goToExperience = async () => {
+      await openMenu(page);
+      await page
+        .getByRole('navigation', { name: 'Navegação principal' })
+        .getByRole('link', { name: 'Experiência' })
+        .click();
+    };
+    await goToExperience();
+    await expect.poll(() => hasInspector(company)).toBe(true);
+    await expect(company).toBeInViewport();
+    const first = await inspectorOf(company);
+    // Depois do destaque anterior (menos de 3 s), o mesmo link toca de novo.
+    await page.clock.fastForward(3_000);
+    await goToExperience();
+    await expect.poll(() => isConnected(first)).toBe(false);
+    expect(await hasInspector(company)).toBe(true);
+  });
+
+  test('pausar o inspetor vale para a página toda e fica salvo para a próxima visita', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await open(page, '/');
+    const inspectors = page.getByTestId('inspector');
+    await page.getByRole('button', { name: 'Pausar inspetor' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Retomar inspetor' }),
+    ).toBeFocused();
+    for (const inspector of await inspectors.all())
+      await expect(inspector).toHaveCSS('display', 'none');
+    const paused = await inspectors.first().elementHandle();
+    await page.clock.fastForward(20_000);
+    expect(await isConnected(paused!)).toBe(true);
+    const { email } = inspectedTargets(page);
+    await email.scrollIntoViewIfNeeded();
+    await expect(email).toBeInViewport();
+    expect(await hasInspector(email)).toBe(false);
+
+    // Na próxima visita, a pausa vale antes mesmo de o React assumir a página.
+    const release = await holdContent(page, 'projects');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-inspector', 'off');
+    await expect(inspectors).toHaveCount(2);
+    for (const inspector of await inspectors.all())
+      await expect(inspector).toHaveCSS('display', 'none');
+    release();
+    await waitForApp(page);
+    await page.getByRole('button', { name: 'Retomar inspetor' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Pausar inspetor' }),
+    ).toBeFocused();
+    await expect(page.locator('html')).not.toHaveAttribute('data-inspector');
+    await expect(inspectors.first()).toHaveCSS('display', 'block');
+    await expect(inspectors.first()).toHaveCSS('animation-name', 'inspect');
   });
 
   test('o card do bug avança sozinho ao entrar na tela e para quando uma etapa é escolhida', async ({
@@ -830,12 +1087,20 @@ test.describe('animações da Hero e da prática', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, '/');
-    const inspectors = page.getByTestId('hero-inspector');
+    const inspectors = page.getByTestId('inspector');
     await expect(inspectors).toHaveCount(2);
     for (const inspector of await inspectors.all()) {
       await expect(inspector).toHaveCSS('animation-name', 'none');
       await expect(inspector).toHaveCSS('visibility', 'hidden');
     }
+    // Sem animação, não há botão de pausa nem destaques ao rolar a página.
+    await expect(
+      page.getByRole('button', { name: 'Pausar inspetor' }),
+    ).toBeHidden();
+    const { email } = inspectedTargets(page);
+    await email.scrollIntoViewIfNeeded();
+    await expect(email).toBeInViewport();
+    expect(await hasInspector(email)).toBe(false);
     const card = cardOf(page, testCase.title);
     await card.scrollIntoViewIfNeeded();
     const firstLine = card.getByText(testCase.code.split('\n')[0]);

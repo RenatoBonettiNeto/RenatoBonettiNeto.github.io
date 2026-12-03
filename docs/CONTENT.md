@@ -55,7 +55,7 @@ Para um vínculo atual, use `current: true` e `endDate: null`. Para um vínculo 
 
 Quando as atividades de um cargo não forem informadas pela fonte, `description` pode ser `null` ou omitida; nenhum texto substituto é criado.
 
-Cada registro é um cargo. Registros com o mesmo `company` (texto idêntico) são agrupados em um único item da linha do tempo, com o período total na empresa; os cargos seguem a ordem de `order`. A empresa com vínculo atual aparece aberta, e seus cargos se desdobram conforme a rolagem (sem animação quando o sistema pede movimento reduzido). As demais ficam recolhidas, mostrando apenas os cargos em uma linha, e abrem pelo botão com o nome da empresa.
+Cada registro é um cargo. Registros com o mesmo `company` (texto idêntico) são agrupados em um único item da linha do tempo, com o período total na empresa; os cargos seguem a ordem de `order`. A empresa com vínculo atual aparece aberta, e seus cargos se desdobram conforme a rolagem (sem animação quando o sistema pede movimento reduzido). As demais ficam recolhidas, mostrando apenas os cargos em uma linha, e abrem pelo botão com o nome da empresa. O inspetor do Playwright destaca a empresa do vínculo atual (a primeira, se houver mais de uma).
 
 ## Formação
 
@@ -108,6 +108,8 @@ Use [projects.json](./examples/projects.json). Adicione um objeto à lista em `p
 - `links` é uma lista de `{ "label": "Documentação", "url": "https://example.com" }`.
 - `image` é opcional. Sem imagem, o card usa uma ilustração conceitual ou um placeholder gráfico.
 - `gallery` é opcional. Cada imagem tem `src` e `alt` obrigatório e descritivo.
+
+O primeiro projeto da lista (menor `order`) é o projeto principal: recebe o destaque do inspetor do Playwright na Home.
 
 Para inserir imagens, salve-as em `public/assets/` e use, por exemplo, `"image": { "src": "/assets/meu-projeto.webp", "alt": "Descrição objetiva da imagem" }`. O caminho deve ser local e absoluto; a validação confere se o arquivo existe. Prefira imagens otimizadas, sem dados pessoais ou sistemas corporativos.
 

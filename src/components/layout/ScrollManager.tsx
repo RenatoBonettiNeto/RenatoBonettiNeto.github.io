@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { announceNavigation } from '../../utils/navigation';
 
 export function ScrollManager() {
   const { pathname, hash, key } = useLocation();
@@ -21,6 +22,7 @@ export function ScrollManager() {
             ?.focus({ preventScroll: true });
         }
       }
+      announceNavigation({ pathname, hash });
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, key]);

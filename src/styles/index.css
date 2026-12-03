@@ -194,8 +194,10 @@ svg {
 }
 .hero-topline {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px 20px;
   margin-bottom: 56px;
 }
 .hero-topline .eyebrow {
@@ -217,6 +219,38 @@ svg {
   font-size: 0.55rem;
   letter-spacing: 0.1em;
 }
+.hero-topline-end {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+}
+.inspector-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: none;
+  color: #a0aebd;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.inspector-toggle:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+/* Sem JavaScript (ou antes da hidratação) o botão não funcionaria. */
+html:not([data-app='ready']) .inspector-toggle {
+  visibility: hidden;
+}
 .hero-role {
   color: var(--color-accent);
   font-size: 0.8rem;
@@ -236,10 +270,11 @@ svg {
 .hero h1 .hero-dot {
   color: var(--color-accent);
 }
-/* Inspetor da Hero: contorno e etiquetas no estilo do Playwright, uma vez. */
+/* Inspetor: contorno e etiquetas no estilo do Playwright (useInspection). */
 .inspect-target {
   position: relative;
   width: fit-content;
+  max-width: 100%;
 }
 span.inspect-target {
   display: inline-flex;
@@ -253,6 +288,8 @@ span.inspect-target {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  /* Acima do conteúdo animado vizinho (que cria camadas) e abaixo do cabeçalho. */
+  z-index: 1;
 }
 .inspector-tags {
   position: absolute;
@@ -283,17 +320,17 @@ span.inspect-target {
   background: #0b0f14;
   color: #7ee787;
 }
-.inspector.is-step-1 {
-  --inspect-delay: 0.5s;
-}
-.inspector.is-step-2 {
-  --inspect-delay: 2.6s;
-}
+/* Tempos definidos em inspectorTiming, nas variáveis de cada destaque. */
 .inspector {
-  animation: inspect 2.2s ease-out var(--inspect-delay);
+  animation: inspect var(--inspect-duration) ease-out var(--inspect-delay);
 }
 .inspector-check {
-  animation: inspect-check 2.2s ease-out var(--inspect-delay) backwards;
+  animation: inspect-check var(--inspect-duration) ease-out var(--inspect-delay)
+    backwards;
+}
+/* "Pausar inspetor": vale já no primeiro paint (script do <head>). */
+html[data-inspector='off'] .inspector {
+  display: none;
 }
 @keyframes inspect {
   0% {
@@ -982,7 +1019,7 @@ span.inspect-target {
   gap: 12px;
   margin-top: 28px;
 }
-.social-labeled > a {
+.social-labeled a {
   gap: 12px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -992,7 +1029,7 @@ span.inspect-target {
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.social-labeled > a:hover {
+.social-labeled a:hover {
   border-color: var(--color-accent);
 }
 .site-footer {
@@ -1387,8 +1424,11 @@ html[data-route='client'] #root {
     left: 0;
   }
   .inspector-tags {
-    flex-wrap: nowrap;
     gap: 4px;
+  }
+  /* Na Hero, uma linha só: as etiquetas não cobrem os ícones sociais. */
+  .hero .inspector-tags {
+    flex-wrap: nowrap;
   }
   .inspector-locator,
   .inspector-check {
@@ -1528,7 +1568,7 @@ html[data-route='client'] #root {
   }
 }
 @media (max-width: 374px) {
-  .is-step-2 .inspector-check {
+  .hero-actions .inspector-check {
     display: none;
   }
 }
@@ -1539,6 +1579,10 @@ html[data-route='client'] #root {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  /* Sem animação, não há o que pausar. */
+  .inspector-toggle {
+    display: none;
   }
 }
 .practice-steps {

@@ -38,6 +38,13 @@
       // Links diretos para outras rotas (#/projects/…) não exibem a Home pré-renderizada.
       if (/^#\/[^#]/.test(location.hash))
         document.documentElement.dataset.route = 'client';
+      // "Pausar inspetor" da visita anterior (useInspection), antes da primeira pintura.
+      try {
+        if (localStorage.getItem('inspector') === 'off')
+          document.documentElement.dataset.inspector = 'off';
+      } catch {
+        // Sem acesso ao armazenamento, o inspetor fica ligado.
+      }
     </script>
   </head>
   <body>

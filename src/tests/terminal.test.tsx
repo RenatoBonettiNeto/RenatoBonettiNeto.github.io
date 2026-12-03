@@ -1,7 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Hero } from '../components/home/Hero';
 import { Practice } from '../components/home/Practice';
 import {
   staggerLines,
@@ -10,6 +8,7 @@ import {
   typeLines,
 } from '../utils/terminal';
 import { portfolio } from './fixtures';
+import { FakeObserver } from './observer';
 
 const bugCase = portfolio.practice.cases.find((item) => item.fix)!;
 const testCase = portfolio.practice.cases.find((item) => item.kind === 'test')!;
@@ -48,39 +47,6 @@ describe('tempos de digitação', () => {
     });
   });
 });
-
-/** IntersectionObserver controlado pelo teste. */
-class FakeObserver {
-  static instances: FakeObserver[] = [];
-  target: Element | null = null;
-  disconnected = false;
-  constructor(private callback: IntersectionObserverCallback) {
-    FakeObserver.instances.push(this);
-  }
-  observe(target: Element) {
-    this.target = target;
-  }
-  disconnect() {
-    this.disconnected = true;
-  }
-  unobserve() {}
-  takeRecords() {
-    return [];
-  }
-  static for(card: HTMLElement) {
-    return FakeObserver.instances.find(
-      (observer) => observer.target && card.contains(observer.target),
-    )!;
-  }
-  show(isIntersecting: boolean) {
-    act(() =>
-      this.callback(
-        [{ isIntersecting } as IntersectionObserverEntry],
-        this as unknown as IntersectionObserver,
-      ),
-    );
-  }
-}
 
 function cardOf(title: string) {
   return screen.getByRole('heading', { name: title }).closest('article')!;
@@ -148,35 +114,5 @@ describe('animação dos cards "Na prática"', () => {
     render(<Practice practice={portfolio.practice} />);
     expect(FakeObserver.instances).toEqual([]);
     expect(cardOf(bugCase.title)).not.toHaveAttribute('data-play');
-  });
-});
-
-describe('inspetor da Hero', () => {
-  function renderHero(hasProjects: boolean) {
-    render(
-      <MemoryRouter>
-        <Hero profile={portfolio.profile} hasProjects={hasProjects} />
-      </MemoryRouter>,
-    );
-  }
-
-  it('é decorativo e não altera o título nem o botão', () => {
-    renderHero(true);
-    const inspectors = screen.getAllByTestId('hero-inspector');
-    expect(inspectors).toHaveLength(2);
-    inspectors.forEach((inspector) =>
-      expect(inspector).toHaveAttribute('aria-hidden', 'true'),
-    );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName(
-      `${portfolio.profile.name}.`,
-    );
-    expect(
-      screen.getByRole('link', { name: /Explorar projetos/ }),
-    ).toHaveAccessibleName('Explorar projetos');
-  });
-
-  it('sem projetos, inspeciona só o título', () => {
-    renderHero(false);
-    expect(screen.getAllByTestId('hero-inspector')).toHaveLength(1);
   });
 });

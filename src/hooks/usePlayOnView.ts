@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../utils/motion';
 
 /**
  * - `static`: sem animação (HTML pré-renderizado, sem JavaScript, movimento
@@ -22,7 +23,7 @@ export function usePlayOnView<T extends Element>() {
     if (
       !node ||
       typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      prefersReducedMotion()
     )
       return;
     const current = new IntersectionObserver(
