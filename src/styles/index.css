@@ -236,6 +236,95 @@ svg {
 .hero h1 .hero-dot {
   color: var(--color-accent);
 }
+/* Inspetor da Hero: contorno e etiquetas no estilo do Playwright, uma vez. */
+.inspect-target {
+  position: relative;
+  width: fit-content;
+}
+span.inspect-target {
+  display: inline-flex;
+}
+.inspector {
+  position: absolute;
+  inset: -6px -12px;
+  border: 1px dashed var(--color-accent);
+  border-radius: 4px;
+  background: #58a6ff0f;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.inspector-tags {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: -1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+}
+.inspector-locator,
+.inspector-check {
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.inspector-locator {
+  background: var(--color-accent);
+  color: #0b0f14;
+  font-weight: 600;
+}
+.inspector-check {
+  border: 1px solid #2ea04366;
+  background: #0b0f14;
+  color: #7ee787;
+}
+.inspector.is-step-1 {
+  --inspect-delay: 0.5s;
+}
+.inspector.is-step-2 {
+  --inspect-delay: 2.6s;
+}
+.inspector {
+  animation: inspect 2.2s ease-out var(--inspect-delay);
+}
+.inspector-check {
+  animation: inspect-check 2.2s ease-out var(--inspect-delay) backwards;
+}
+@keyframes inspect {
+  0% {
+    opacity: 0;
+    visibility: visible;
+    transform: scale(1.03);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: visible;
+  }
+}
+@keyframes inspect-check {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  52%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
 .hero-bottom {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -1297,6 +1386,15 @@ html[data-route='client'] #root {
     right: auto;
     left: 0;
   }
+  .inspector-tags {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .inspector-locator,
+  .inspector-check {
+    padding-inline: 5px;
+    font-size: 0.5rem;
+  }
   .hero-actions {
     margin-top: 24px;
     gap: 10px;
@@ -1429,6 +1527,11 @@ html[data-route='client'] #root {
     padding-top: 130px;
   }
 }
+@media (max-width: 374px) {
+  .is-step-2 .inspector-check {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1557,6 +1660,59 @@ html[data-route='client'] #root {
     transform: none;
   }
 }
+/* Digitação dos cards: só com data-play, que o React define quando há
+   movimento; sem ele (HTML pré-renderizado, movimento reduzido, após um
+   clique) o conteúdo aparece completo. */
+[data-play] .typed {
+  display: inline-block;
+  vertical-align: top;
+  overflow: hidden;
+  border-right: 2px solid transparent;
+  animation:
+    practice-type var(--typing) steps(var(--chars)) var(--at) backwards,
+    practice-caret var(--typing) linear var(--at);
+}
+[data-play] .reveal {
+  animation: practice-reveal 0.25s ease-out var(--at) backwards;
+}
+/* Mesma especificidade das regras acima e declarada depois: o atalho
+   `animation` redefiniria o play-state para running. */
+[data-play='waiting'] :is(.typed, .reveal) {
+  animation-play-state: paused;
+}
+.terminal-prompt {
+  color: var(--color-accent);
+}
+.typed.is-passed {
+  color: #7ee787;
+}
+.typed.is-failed {
+  color: #ffa198;
+}
+.terminal-command,
+.diff-line.is-command {
+  color: var(--color-primary);
+}
+@keyframes practice-type {
+  from {
+    width: 0;
+  }
+  to {
+    width: calc(var(--chars) * 1ch);
+  }
+}
+@keyframes practice-caret {
+  from,
+  to {
+    border-right-color: var(--color-accent);
+  }
+}
+@keyframes practice-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
 .diff-line {
   display: block;
   text-decoration: none;
@@ -1570,6 +1726,7 @@ html[data-route='client'] #root {
   background: #f851491f;
 }
 .code-result {
+  display: grid;
   margin: 0;
   padding: 10px 16px;
   border: 1px solid var(--color-border);
@@ -1580,6 +1737,14 @@ html[data-route='client'] #root {
   font-size: 0.62rem;
   line-height: 1.6;
   transition: color 0.3s;
+}
+/* "› executando…" fica por baixo até o resultado aparecer. */
+.code-result > span {
+  grid-area: 1 / 1;
+  background: inherit;
+}
+.code-result > .result-running {
+  color: var(--color-muted);
 }
 .code-result.is-passed,
 .code-result.is-retest {

@@ -20,6 +20,14 @@ No navegador, a Home continua buscando os sete JSONs, o que preserva a carga at�
 
 Só a Home é pré-renderizada. Links diretos para outras rotas (`/#/projects/…`) são renderizados no cliente; um script no `<head>` oculta a Home estática até o React assumir, para que ela não pisque. O servidor usa um roteador estático com a mesma regra de `href` do HashRouter (`#/…`): a hidratação não corrige atributos, e um link `/projects/…` levaria ao 404 do Pages. O ano do rodapé vem do build (`__BUILD_YEAR__`), para que servidor e cliente gerem o mesmo texto. O atributo `data-app="ready"` no `<html>` indica que o React assumiu a página; os testes E2E esperam esse sinal antes de interagir.
 
+## Animações
+
+**Inspetor da Hero.** Ao carregar, um contorno no estilo do inspetor do Playwright destaca o título e depois o botão "Explorar projetos", com o locator e a asserção aprovada (`toBeVisible()`, `toBeEnabled()`). É só CSS, toca uma vez e termina em menos de 5 segundos (WCAG 2.2.2). O destaque fica fora do `<h1>` e do link, com `aria-hidden` e `pointer-events: none`: não altera nomes acessíveis nem bloqueia cliques. Com `prefers-reduced-motion`, não aparece.
+
+**Cards "Na prática".** O código é digitado linha a linha quando o card entra na tela, e o resultado aparece no lugar de "› executando…". O card do bug avança sozinho por Bug, Correção (`$ git diff`) e Reteste (`$ npx playwright test`). Escolher uma etapa interrompe a animação, e durante o avanço automático o `role="status"` fica com `aria-live="off"` para não fazer anúncios sem ação do usuário.
+
+`usePlayOnView` controla o estado em `data-play`. Sem o atributo, o card é estático: HTML pré-renderizado, sem JavaScript, movimento reduzido ou depois de um clique. Com `waiting`, a animação está preparada e parada no início, fora da tela. Com `playing`, ela roda. `utils/terminal.ts` calcula os tempos como função pura e o componente os expõe em variáveis CSS (`--at`, `--chars`, `--typing`). O texto continua idêntico ao do JSON, apenas dividido por linha, então a hidratação não diverge e leitores de tela recebem o conteúdo completo.
+
 ## Roteamento no GitHub Pages
 
 O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) mantém a rota no fragmento da URL, que não é enviado ao servidor. Assim, o Pages precisa servir apenas `index.html`. Não há redirecionamento por 404 ou configuração remota de fallback.
@@ -45,7 +53,7 @@ Os crawlers de redes sociais normalmente não executam JavaScript nem consideram
 
 ## Qualidade e entrega
 
-Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas, além da hidratação do HTML pré-renderizado sem divergências. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado, ausência de erros críticos, a Home sem JavaScript e a escolha entre hidratar e redesenhar; traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
+Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas, além da hidratação do HTML pré-renderizado sem divergências e dos tempos e estados das animações. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado, ausência de erros críticos, a Home sem JavaScript, a escolha entre hidratar e redesenhar e as animações (com relógio controlado e Web Animations API, sem esperas fixas); traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
 
 O workflow valida o código e o conteúdo, gera o build e testa esse mesmo artefato com Playwright antes de disponibilizá-lo ao deploy. Somente `main` pode publicar. Pull requests apenas validam. O job de validação tem leitura do repositório; somente o deploy recebe `pages: write` e `id-token: write`. Não há branch `gh-pages`.
 

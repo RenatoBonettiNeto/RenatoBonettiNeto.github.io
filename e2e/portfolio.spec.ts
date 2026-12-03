@@ -519,6 +519,9 @@ test('conteúdo dos cards da seção prática não ultrapassa o card', async ({
 test('seção prática mostra o bug, a correção e o reteste pelo teclado', async ({
   page,
 }) => {
+  // Fluxo manual isolado do avanço automático das etapas (testado à parte):
+  // com movimento reduzido o card não anima e o teste não depende de tempo.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/#/#practice');
   const section = page.locator('#practice');
   await expect(section).toBeInViewport();
@@ -635,6 +638,9 @@ test.describe('Home pré-renderizada', () => {
         await expect(
           page.getByRole('heading', { name: project.name, exact: true }),
         ).toBeAttached();
+      // O código dos cards vem completo, sem depender da animação.
+      const example = published(practiceData.cases).find((item) => !item.fix)!;
+      await expect(page.getByText(example.code.split('\n')[0])).toBeVisible();
       // Os links do HTML usam o formato do HashRouter; `/projects/…` daria 404.
       await expect(
         page.getByRole('link', { name: 'Conhecer o projeto' }).first(),
@@ -714,5 +720,133 @@ test.describe('Home pré-renderizada', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'QA-Recorder.',
     );
+  });
+});
+
+test.describe('animações da Hero e da prática', () => {
+  const bugCase = published(practiceData.cases).find((item) => item.fix)!;
+  const testCase = published(practiceData.cases).find(
+    (item) => item.kind === 'test',
+  )!;
+  const cardOf = (page: Page, title: string) =>
+    page
+      .locator('#practice')
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: title }) });
+
+  test('inspetor da Hero dura menos de 5 s, some ao final e não bloqueia cliques', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    const inspectors = page.getByTestId('hero-inspector');
+    await expect(inspectors).toHaveCount(2);
+    const endings = await inspectors.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return (
+          parseFloat(style.animationDelay) + parseFloat(style.animationDuration)
+        );
+      }),
+    );
+    for (const end of endings) expect(end).toBeLessThanOrEqual(5);
+    // Congela o destaque do botão no meio da animação e clica através dele.
+    const overlay = inspectors.last();
+    await overlay.evaluate((node) => {
+      const [animation] = node.getAnimations();
+      const style = getComputedStyle(node);
+      animation.pause();
+      animation.currentTime =
+        (parseFloat(style.animationDelay) +
+          parseFloat(style.animationDuration) / 2) *
+        1000;
+    });
+    await expect(overlay).toHaveCSS('visibility', 'visible');
+    await expect(overlay).toHaveCSS('pointer-events', 'none');
+    await page.getByRole('link', { name: 'Explorar projetos' }).click();
+    await expect(page).toHaveURL(/#\/#projects$/);
+    await expect(inspectors.first()).toHaveCSS('visibility', 'hidden');
+  });
+
+  test('o card do bug avança sozinho ao entrar na tela e para quando uma etapa é escolhida', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await open(page, '/');
+    const card = cardOf(page, bugCase.title);
+    const status = card.getByRole('status');
+    const stage = (name: string) =>
+      card.getByRole('button', { name, exact: true });
+    await status.scrollIntoViewIfNeeded();
+    await expect(status).toHaveAttribute('aria-live', 'off');
+    await expect(stage('Bug')).toHaveAttribute('aria-pressed', 'true');
+    // Avança o relógio da página até o próximo passo, sem esperar o tempo real.
+    await page.clock.fastForward(10_000);
+    await expect(stage('Correção')).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      card.getByRole('figure', { name: 'Diff da correção' }),
+    ).toBeVisible();
+    await page.clock.fastForward(10_000);
+    await expect(stage('Reteste')).toHaveAttribute('aria-pressed', 'true');
+
+    await stage('Bug').focus();
+    await page.keyboard.press('Enter');
+    await expect(stage('Bug')).toHaveAttribute('aria-pressed', 'true');
+    await expect(status).not.toHaveAttribute('aria-live', 'off');
+    await expect(card.getByText(/^Esperado:/)).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+    await page.clock.fastForward(10_000);
+    await expect(stage('Bug')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('os demais cards esperam fora da tela e digitam o código ao aparecer', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    const card = cardOf(page, testCase.title);
+    const firstLine = card.getByText(testCase.code.split('\n')[0]);
+    const result = card.getByText(testCase.result!.text);
+    const width = () =>
+      firstLine.evaluate((node) => node.getBoundingClientRect().width);
+    // Fora da tela, a digitação espera parada no início: só o cursor ocupa espaço.
+    await expect(firstLine).toHaveCSS('animation-play-state', /paused/);
+    expect(await width()).toBeLessThanOrEqual(2);
+    await expect(result).toHaveCSS('opacity', '0');
+    await result.scrollIntoViewIfNeeded();
+    await expect(firstLine).toHaveCSS('animation-play-state', /running/);
+    // Conclui as animações sem esperar o tempo real.
+    await card.evaluate((node) =>
+      node
+        .getAnimations({ subtree: true })
+        .forEach((animation) => animation.finish()),
+    );
+    expect(await width()).toBeGreaterThan(100);
+    await expect(result).toHaveCSS('opacity', '1');
+  });
+
+  test('com movimento reduzido, Hero e cards ficam estáticos', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, '/');
+    const inspectors = page.getByTestId('hero-inspector');
+    await expect(inspectors).toHaveCount(2);
+    for (const inspector of await inspectors.all()) {
+      await expect(inspector).toHaveCSS('animation-name', 'none');
+      await expect(inspector).toHaveCSS('visibility', 'hidden');
+    }
+    const card = cardOf(page, testCase.title);
+    await card.scrollIntoViewIfNeeded();
+    const firstLine = card.getByText(testCase.code.split('\n')[0]);
+    await expect(firstLine).toBeVisible();
+    await expect(firstLine).toHaveCSS('animation-name', 'none');
+    await expect(card.getByText(testCase.result!.text)).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await expect(
+      cardOf(page, bugCase.title).getByRole('status'),
+    ).not.toHaveAttribute('aria-live', 'off');
   });
 });

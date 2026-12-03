@@ -91,6 +91,8 @@ Em `skills.json`, cada categoria tem `id`, `name`, `description` opcional e uma 
 
 Casos `test`, `sql` e `api` aceitam `result` com `status` (`passed`, `failed` ou `info`) e `text`. Somente casos `bug` aceitam `fix`, que torna o card interativo (Bug → Correção → Reteste): `diff` é a lista de linhas com `type` (`add`, `remove` ou `context`) e `text`, com pelo menos uma linha adicionada ou removida; `retest` é a saída exibida no reteste.
 
+Quando um card entra na tela, o `code` é digitado linha a linha (blocos longos são acelerados para terminar em poucos segundos) e o `result` aparece em seguida. No caso com `fix`, as etapas avançam sozinhas até o reteste. Linhas iniciadas por `✓` ficam verdes e por `✗`, vermelhas. Prefira linhas curtas: a digitação não quebra linhas, e trechos longos rolam dentro do card.
+
 Sem casos visíveis, a seção e o link no menu não aparecem. **Não publique dados reais de clientes, empresas ou sistemas internos**: anonimize nomes, valores e identificadores.
 
 ## Projetos
