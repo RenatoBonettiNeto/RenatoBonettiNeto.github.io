@@ -43,7 +43,7 @@ it('renderiza informações carregadas e oculta seções e links não configurad
     screen.queryByRole('link', { name: /linkedin/i }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole('link', { name: /conhecer o projeto/i }),
+    screen.getByRole('link', { name: /conhecer o projeto neoqa recorder/i }),
   ).toHaveAttribute('href', '/projects/qa-recorder');
 });
 it('renderiza experiência, formação e distinção entre estudo e certificação', () => {

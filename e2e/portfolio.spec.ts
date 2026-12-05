@@ -273,7 +273,9 @@ test('home, âncoras, detalhes, atualização e retorno sem erros críticos', as
     .getByRole('link', { name: 'Projetos' })
     .click();
   await expect(page.locator('#projects')).toBeInViewport();
-  await page.getByRole('link', { name: 'Conhecer o projeto' }).click();
+  await page
+    .getByRole('link', { name: 'Conhecer o projeto NeoQA Recorder' })
+    .click();
   await expect(page).toHaveURL(/#\/projects\/qa-recorder$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'NeoQA Recorder.',
@@ -1443,7 +1445,9 @@ test.describe('segurança', () => {
     ).toHaveAttribute('content', /script-src 'self' 'sha256-[^']+'(;|$)/);
     // Percorre a Home inteira (imagens, fontes, animações) e um projeto.
     await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
-    await page.getByRole('link', { name: 'Conhecer o projeto' }).click();
+    await page
+      .getByRole('link', { name: 'Conhecer o projeto NeoQA Recorder' })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'NeoQA Recorder.',
     );

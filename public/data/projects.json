@@ -122,5 +122,184 @@
     },
     "visible": true,
     "order": 1
+  },
+  {
+    "id": "playwright-e2e-framework",
+    "slug": "playwright-e2e-framework",
+    "name": "Playwright E2E Framework",
+    "category": "Automação de testes · Projeto pessoal · Em desenvolvimento",
+    "summary": "Framework de testes E2E com Playwright e TypeScript, organizado por fluxo de negócio e com dados preparados via API.",
+    "description": "Projeto pessoal de automação de testes End-to-End que valida a aplicação web de RH desenvolvida no meu Trabalho de Conclusão de Curso. O repositório contém a camada de testes, estruturada com Page Object Model, fixtures e preparação de dados via API, para que cada cenário seja independente, legível e fácil de manter.",
+    "technologies": [
+      "Playwright",
+      "TypeScript",
+      "Node.js",
+      "Page Object Model",
+      "Faker",
+      "Zod",
+      "dotenv"
+    ],
+    "problem": "Testes E2E costumam começar simples e ficar frágeis conforme a aplicação cresce: seletores espalhados, dados criados pela interface em todo teste e cenários que dependem uns dos outros. Eu queria uma base que continuasse fácil de ler e de manter à medida que novas telas fossem cobertas.",
+    "solution": "Separei páginas, dados, chamadas de API e testes em camadas. Os testes descrevem o fluxo de negócio, as páginas concentram seletores e ações, as fixtures geram dados com Faker e os helpers de API criam usuários, departamentos e cargos antes do teste, sem depender da interface. Cada arquivo agrupa os cenários em Cenário feliz, Validações e Regras de negócio.",
+    "features": [
+      {
+        "title": "Page Object Model com BasePage",
+        "description": "Cada tela tem sua própria classe, e uma BasePage reúne as ações comuns. Os modais com várias abas, como o de funcionários, são divididos em uma classe por aba."
+      },
+      {
+        "title": "Dados preparados via API",
+        "description": "Usuários, departamentos e cargos são criados pela API antes do teste, o que deixa os cenários mais rápidos e independentes da interface."
+      },
+      {
+        "title": "Massa de dados com Faker",
+        "description": "As fixtures geram dados fictícios e variações inválidas, como e-mail sem formato, senha curta ou campos obrigatórios vazios, para cobrir as validações."
+      },
+      {
+        "title": "Organização por fluxo de negócio",
+        "description": "Os cenários são agrupados em Cenário feliz, Validações e Regras de negócio, o que facilita ler o que cada arquivo garante."
+      },
+      {
+        "title": "Consultas reutilizáveis",
+        "description": "RecordQueryPage e RecordQueryApi validam o registro na tela, por coluna, e o dado persistido, por ID, logo após o cadastro."
+      },
+      {
+        "title": "Configuração por ambiente",
+        "description": "Endereços da aplicação e da API ficam em variáveis de ambiente, com um arquivo de exemplo para rodar localmente."
+      }
+    ],
+    "architecture": [
+      "tests/ contém os cenários, separados por área: autenticação, departamentos, cargos, funcionários e consultas.",
+      "pages/ concentra seletores e ações de cada tela, a partir de uma BasePage comum. helpers/api/ encapsula as chamadas REST usadas para preparar e conferir dados.",
+      "fixtures/ gera as massas com Faker, e helpers/ reúne fluxos reutilizáveis, como autenticação e criação de registros."
+    ],
+    "challenges": [
+      "Manter os cenários independentes: cada teste cria os próprios dados pela API em vez de reaproveitar registros de outro teste.",
+      "Lidar com modais extensos, com várias abas, sem criar Page Objects gigantes, dividindo-os em uma classe por aba."
+    ],
+    "testing": [
+      "38 cenários, todos aprovados na última execução, com destaque para autenticação (cadastro e login) e departamentos (filtros, busca, inativação, reativação e exclusão).",
+      "Validações de mensagens de erro e de permanência na tela, além de regras de negócio da autenticação e dos cadastros.",
+      "Próximos passos: limpeza automática dos dados, execução no GitHub Actions e relatórios personalizados."
+    ],
+    "results": [
+      "Base que uso para praticar e consolidar padrões de automação que aplico no trabalho, como Page Object Model e preparação de dados via API.",
+      "Cobertura crescendo por áreas da aplicação, com histórico de commits que mostra a evolução de cada cenário."
+    ],
+    "gallery": [
+      {
+        "src": "/assets/projects/playwright-e2e-framework/relatorio.webp",
+        "alt": "Relatório HTML do Playwright com os 38 testes aprovados, agrupados por arquivo"
+      },
+      {
+        "src": "/assets/projects/playwright-e2e-framework/detalhe.webp",
+        "alt": "Passos de um teste de edição de departamento no relatório do Playwright, com o cadastro preparado pela API"
+      }
+    ],
+    "image": {
+      "src": "/assets/projects/playwright-e2e-framework/relatorio.webp",
+      "alt": "Relatório HTML do Playwright com os 38 testes aprovados, agrupados por arquivo"
+    },
+    "repositoryUrl": "https://github.com/RenatoBonettiNeto/playwright-e2e-framework",
+    "links": [],
+    "visible": true,
+    "order": 2
+  },
+  {
+    "id": "tcc-app",
+    "slug": "tcc-app",
+    "name": "Gestor de Vagas Internas",
+    "category": "Aplicação web · Trabalho de Conclusão de Curso · Concluído",
+    "summary": "Aplicação web de gestão de pessoas e recrutamento interno, desenvolvida no meu TCC e aprovada com nota máxima.",
+    "description": "Sistema web que reúne a estrutura da empresa, o cadastro de funcionários e o recrutamento interno. Recrutadores organizam departamentos, cargos e competências, cadastram funcionários com seus documentos e publicam vagas. Colaboradores acompanham o mapa de carreira e se candidatam às oportunidades internas.",
+    "technologies": [
+      "Node.js",
+      "Express",
+      "Sequelize",
+      "PostgreSQL",
+      "JWT",
+      "JavaScript",
+      "HTML e CSS",
+      "Docker"
+    ],
+    "problem": "Em muitas empresas, as informações de pessoas ficam espalhadas em planilhas e as vagas internas chegam aos colaboradores de forma informal. Fica difícil saber quais cargos existem, o que cada um exige e quem poderia ocupar uma nova posição.",
+    "solution": "Desenvolvi uma aplicação com dois perfis de acesso. O recrutador mantém a estrutura organizacional, os funcionários e as vagas; o colaborador vê os cargos e departamentos ativos, as competências exigidas e se candidata às vagas abertas, enviando seus documentos.",
+    "features": [
+      {
+        "title": "Painel do recrutador",
+        "description": "Indicadores de funcionários, vagas publicadas, candidaturas, cargos, departamentos e colaboradores aguardando liberação."
+      },
+      {
+        "title": "Estrutura organizacional",
+        "description": "Departamentos com hierarquia, visualizados em tabela ou em árvore, além de cargos vinculados às competências exigidas."
+      },
+      {
+        "title": "Cadastro de funcionários",
+        "description": "Modal com abas para dados pessoais, vínculo organizacional, trabalho, mobilidade interna, contato, localização e observações."
+      },
+      {
+        "title": "Documentos e revisão",
+        "description": "Currículos, certificados e diplomas enviados pelo colaborador, com revisão pelo RH e download."
+      },
+      {
+        "title": "Recrutamento interno",
+        "description": "Publicação de vagas, lista de oportunidades para os colaboradores e candidatura com envio de documentos."
+      },
+      {
+        "title": "Mapa de carreira",
+        "description": "Visão dos cargos ativos, com objetivos, requisitos e skills essenciais de cada função."
+      }
+    ],
+    "architecture": [
+      "API REST em Node.js com Express 5, organizada em rotas, controllers, services e modelos do Sequelize sobre PostgreSQL.",
+      "Autenticação com JWT em cookie httpOnly e middlewares para sessão, perfil de recrutador, campos obrigatórios e envio de arquivos.",
+      "Front-end em HTML, CSS e JavaScript, com um script por tela e chamadas centralizadas à API. Front-end, API e banco sobem juntos com Docker Compose."
+    ],
+    "challenges": [
+      "Modelar a relação entre departamentos, cargos, competências e funcionários, incluindo a hierarquia entre departamentos.",
+      "Controlar o acesso por perfil e a liberação de novos colaboradores pelo recrutador.",
+      "Aceitar o envio de documentos com segurança, limitando tipos e formatos permitidos."
+    ],
+    "testing": [
+      "Testes E2E com Playwright e TypeScript no projeto Playwright E2E Framework, cobrindo cadastro, login, departamentos, cargos, funcionários e consultas.",
+      "Validação manual dos fluxos de recrutador e colaborador durante o desenvolvimento."
+    ],
+    "results": [
+      "Trabalho de Conclusão de Curso aprovado com nota máxima no Bacharelado em Sistemas de Informação da UNIBAVE.",
+      "Serve hoje de aplicação-alvo para praticar automação de testes no Playwright E2E Framework."
+    ],
+    "image": {
+      "src": "/assets/projects/tcc-app/homepage.webp",
+      "alt": "Painel do recrutador com indicadores de funcionários, vagas, cargos e departamentos de uma empresa fictícia"
+    },
+    "gallery": [
+      {
+        "src": "/assets/projects/tcc-app/homepage.webp",
+        "alt": "Painel do recrutador com indicadores de funcionários, vagas, cargos e departamentos de uma empresa fictícia"
+      },
+      {
+        "src": "/assets/projects/tcc-app/departments-tree.webp",
+        "alt": "Departamentos de uma empresa fictícia exibidos em árvore, com a hierarquia entre Diretoria, Tecnologia e Qualidade de Software"
+      },
+      {
+        "src": "/assets/projects/tcc-app/career-map.webp",
+        "alt": "Mapa de oportunidades internas com cargos ativos, objetivos, requisitos e skills essenciais"
+      },
+      {
+        "src": "/assets/projects/tcc-app/role-details.webp",
+        "alt": "Detalhes do cargo Analista de QA, com departamento, modelo de trabalho, jornada e requisitos"
+      },
+      {
+        "src": "/assets/projects/tcc-app/employees.webp",
+        "alt": "Lista de funcionários fictícios com matrícula, e-mail corporativo, departamento, cargo e status"
+      },
+      {
+        "src": "/assets/projects/tcc-app/employee-modal.webp",
+        "alt": "Modal de cadastro de funcionário com abas de dados pessoais, vínculo organizacional, trabalho e contato"
+      }
+    ],
+    "repositoryUrl": "https://github.com/RenatoBonettiNeto/tcc-app",
+    "links": [],
+    "visible": true,
+    "order": 3
   }
 ]

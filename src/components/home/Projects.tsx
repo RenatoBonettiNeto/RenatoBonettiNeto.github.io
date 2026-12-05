@@ -67,7 +67,11 @@ export function Projects({ projects }: Pick<PortfolioData, 'projects'>) {
               <p>{project.description}</p>
               <Tags items={project.technologies} />
               <div className="project-links">
-                <Link className="text-link" to={`/projects/${project.slug}`}>
+                <Link
+                  className="text-link"
+                  to={`/projects/${project.slug}`}
+                  aria-label={`Conhecer o projeto ${project.name}`}
+                >
                   Conhecer o projeto <ArrowRight size={17} />
                 </Link>
                 {project.repositoryUrl && (
