@@ -14,6 +14,7 @@ import experienceData from '../public/data/experiences.json' with { type: 'json'
 import { contentSchemas } from '../src/schemas/content';
 import type { CompanyExperience } from '../src/types/content';
 import { groupByCompany, published } from '../src/utils/content';
+import { swarmTiming } from '../src/utils/swarm';
 import experienceExamples from '../docs/examples/experiences.json' with { type: 'json' };
 import educationExamples from '../docs/examples/education.json' with { type: 'json' };
 import certificationExamples from '../docs/examples/certifications.json' with { type: 'json' };
@@ -79,6 +80,15 @@ async function holdContent(page: Page, name: string, json?: unknown) {
 async function openMenu(page: Page) {
   const toggle = page.getByRole('button', { name: 'Abrir menu' });
   if (await toggle.isVisible()) await toggle.click();
+}
+
+/** O ✓ do Contato aparece estático (SVG), sem o canvas dos agentes. */
+async function expectStaticCheck(page: Page) {
+  const check = page.getByTestId('contact-check');
+  await check.scrollIntoViewIfNeeded();
+  await expect(check).toBeVisible();
+  await expect(check).not.toHaveAttribute('data-live');
+  await expect(page.getByTestId('swarm')).toHaveCount(0);
 }
 
 /** Os dois botões do inspetor (mobile e desktop) estão no cabeçalho, mas ocultos. */
@@ -665,6 +675,8 @@ test.describe('Home pré-renderizada', () => {
       // O inspetor da Hero vem no HTML (só CSS); o botão de pausa exige JavaScript.
       await expect(page.getByTestId('inspector')).toHaveCount(2);
       await expectHiddenInspectorToggles(page);
+      // O ✓ do Contato também vem pronto; os agentes exigem JavaScript.
+      await expectStaticCheck(page);
       // O código dos cards vem completo, sem depender da animação.
       const example = published(practiceData.cases).find((item) => !item.fix)!;
       await expect(page.getByText(example.code.split('\n')[0])).toBeVisible();
@@ -862,6 +874,68 @@ const inspectorOf = (target: Locator) =>
 
 const hasInspector = async (target: Locator) =>
   (await inspectorOf(target)).evaluate((node) => node !== null);
+
+/**
+ * Onde o ponteiro toca o ✓ (no vértice), como fração do quadrado, e o raio,
+ * também em fração do lado, em que o toque deixa o ✓ vazio.
+ */
+const swarmTouch = { x: 0.4, y: 0.8, hole: 0.08 };
+
+/**
+ * Pixels do canvas dos agentes no Contato: `pass` são verdes (no lugar ou
+ * quase), `other` os demais (vermelhos e no caminho), `outside` os verdes fora
+ * do quadrado do ✓ e `hole` os de qualquer cor perto do ponto de `swarmTouch`.
+ */
+const swarmPixels = async (page: Page) =>
+  page.getByTestId('swarm').evaluate(
+    (node, [slot, touch]) => {
+      const canvas = node as HTMLCanvasElement;
+      const { data, width } = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height);
+      const area = canvas.getBoundingClientRect();
+      const box = (slot as Element).getBoundingClientRect();
+      const scale = canvas.width / area.width;
+      const left = (box.left - area.left) * scale - 2;
+      const right = (box.right - area.left) * scale + 2;
+      const top = (box.top - area.top) * scale - 2;
+      const bottom = (box.bottom - area.top) * scale + 2;
+      const touchX = (box.left - area.left + box.width * touch.x) * scale;
+      const touchY = (box.top - area.top + box.height * touch.y) * scale;
+      const radius = box.width * touch.hole * scale;
+      const pixels = { pass: 0, other: 0, outside: 0, hole: 0 };
+      for (let index = 0; index < data.length; index += 4) {
+        if (data[index + 3] < 40) continue;
+        const x = (index / 4) % width;
+        const y = Math.floor(index / 4 / width);
+        if (Math.hypot(x - touchX, y - touchY) <= radius) pixels.hole++;
+        const [red, green, blue] = data.subarray(index, index + 3);
+        if (green < red + 60 || green < blue + 60) {
+          pixels.other++;
+          continue;
+        }
+        pixels.pass++;
+        if (x < left || x > right || y < top || y > bottom) pixels.outside++;
+      }
+      return pixels;
+    },
+    [
+      await page.getByTestId('contact-check').elementHandle(),
+      swarmTouch,
+    ] as const,
+  );
+
+/** Conta os quadros desenhados no canvas a partir de agora. */
+const countDraws = (page: Page) =>
+  page.evaluateHandle(() => {
+    const counter = { count: 0 };
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      counter.count++;
+      return clear.apply(this, args);
+    };
+    return counter;
+  });
 
 /** Indica se o nó ainda está na página (uma nova inspeção recria o destaque). */
 const isConnected = (handle: JSHandle) =>
@@ -1102,6 +1176,77 @@ test.describe('inspetor e animações da prática', () => {
       await expect(mark).toHaveCSS('background-color', passed);
   });
 
+  test('no Contato, os agentes saem do caos, formam o ✓ e param; o ponteiro os espalha e eles voltam', async ({
+    page,
+    isMobile,
+  }) => {
+    const chunks: string[] = [];
+    page.on('request', (request) => {
+      if (/\/swarm-[\w-]+\.js$/.test(request.url())) chunks.push(request.url());
+    });
+    // Depois do `install`, o relógio da página ainda corre em tempo real; com
+    // ele pausado, a simulação só avança com `runFor` (e a semente fica fixa).
+    const now = new Date('2026-01-05T12:00:00Z').getTime();
+    await page.clock.install({ time: now });
+    await open(page, '/');
+    await page.clock.pauseAt(now + 60_000);
+    const check = page.getByTestId('contact-check');
+    const swarm = page.getByTestId('swarm');
+    // Longe do Contato, a simulação nem foi baixada; o ✓ estático vem no HTML.
+    await expect(check).toBeAttached();
+    await expect(swarm).toHaveCount(0);
+    expect(chunks).toEqual([]);
+
+    // Ao chegar à seção: agentes espalhados, quase todos vermelhos.
+    await page.locator('#contact').scrollIntoViewIfNeeded();
+    await expect(swarm).toBeVisible();
+    await expect(swarm).toHaveAttribute('aria-hidden', 'true');
+    await expect(check).toHaveAttribute('data-swarm', 'moving');
+    expect(chunks).toHaveLength(1);
+    const start = await swarmPixels(page);
+    expect(start.other).toBeGreaterThan(start.pass);
+
+    // Em menos de 5 s, o ✓ verde fica pronto no quadrado e nada mais é desenhado.
+    await page.clock.runFor(swarmTiming.limit + 100);
+    await expect(check).toHaveAttribute('data-swarm', 'settled');
+    const done = await swarmPixels(page);
+    expect(done.pass).toBeGreaterThan(1000);
+    expect(done).toMatchObject({ other: 0, outside: 0 });
+    const draws = await countDraws(page);
+    await page.clock.runFor(2_000);
+    expect(await draws.evaluate((counter) => counter.count)).toBe(0);
+
+    // O ponteiro (mouse ou toque) espalha os agentes, que voltam ao lugar.
+    expect(done.hole).toBeGreaterThan(0);
+    await check.scrollIntoViewIfNeeded();
+    const box = (await check.boundingBox())!;
+    const x = box.x + box.width * swarmTouch.x;
+    const y = box.y + box.height * swarmTouch.y;
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.move(x, y);
+    await expect(check).toHaveAttribute('data-swarm', 'moving');
+    await page.clock.runFor(200);
+    // Onde o ponteiro tocou, o ✓ fica vazio: os agentes fugiram.
+    expect((await swarmPixels(page)).hole).toBe(0);
+    if (!isMobile) await page.mouse.move(0, 0);
+    await page.clock.runFor(swarmTiming.limit);
+    await expect(check).toHaveAttribute('data-swarm', 'settled');
+    expect(await swarmPixels(page)).toEqual(done);
+
+    // Pelo menu, de volta ao Contato: o caos e o ✓ de novo.
+    await openMenu(page);
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Contato' })
+      .click();
+    // A rolagem e o aviso da navegação acontecem no quadro seguinte.
+    await page.clock.runFor(swarmTiming.step);
+    await expect(check).toHaveAttribute('data-swarm', 'moving');
+    await page.clock.runFor(swarmTiming.limit + 100);
+    await expect(check).toHaveAttribute('data-swarm', 'settled');
+    expect(await swarmPixels(page)).toEqual(done);
+  });
+
   test('pausar o inspetor vale para a página toda e fica salvo para a próxima visita', async ({
     page,
   }) => {
@@ -1140,6 +1285,8 @@ test.describe('inspetor e animações da prática', () => {
     await email.scrollIntoViewIfNeeded();
     await expect(email).toBeInViewport();
     expect(await hasInspector(email)).toBe(false);
+    // O ✓ do Contato também fica estático, sem os agentes.
+    await expectStaticCheck(page);
 
     // Na próxima visita, a pausa vale antes mesmo de o React assumir a página.
     const release = await holdContent(page, 'projects');
@@ -1221,6 +1368,10 @@ test.describe('inspetor e animações da prática', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const chunks: string[] = [];
+    page.on('request', (request) => {
+      if (/\/swarm-[\w-]+\.js$/.test(request.url())) chunks.push(request.url());
+    });
     await open(page, '/');
     const inspectors = page.getByTestId('inspector');
     await expect(inspectors).toHaveCount(2);
@@ -1236,6 +1387,8 @@ test.describe('inspetor e animações da prática', () => {
     await email.scrollIntoViewIfNeeded();
     await expect(email).toBeInViewport();
     expect(await hasInspector(email)).toBe(false);
+    // No Contato, o ✓ já vem pronto: sem agentes nem o download da simulação.
+    await expectStaticCheck(page);
     const card = cardOf(page, testCase.title);
     await card.scrollIntoViewIfNeeded();
     const firstLine = card.getByText(testCase.code.split('\n')[0]);
@@ -1248,6 +1401,9 @@ test.describe('inspetor e animações da prática', () => {
     await expect(
       cardOf(page, bugCase.title).getByRole('status'),
     ).not.toHaveAttribute('aria-live', 'off');
+    // Depois de passar pelo Contato, a simulação continua sem ser baixada.
+    await expect(page.getByTestId('swarm')).toHaveCount(0);
+    expect(chunks).toEqual([]);
   });
 });
 

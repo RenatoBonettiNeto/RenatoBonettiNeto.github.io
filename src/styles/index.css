@@ -1088,25 +1088,53 @@ html[data-inspector='off'] .inspector {
   color: var(--color-accent);
 }
 .contact-section {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 180px;
+  grid-template-columns: 1fr 240px;
   gap: 50px;
   padding-block: 88px 100px;
   align-items: center;
+}
+/* O texto fica acima dos agentes, que passam por trás dele. */
+.contact-copy {
+  position: relative;
+  z-index: 1;
 }
 .contact-section h2 {
   font-size: clamp(2.7rem, 4.8vw, 4rem);
   max-width: 660px;
   margin-top: 20px;
 }
-.contact-section > div > p:not(.eyebrow) {
+.contact-copy > p:not(.eyebrow) {
   font-size: 0.87rem;
   max-width: 540px;
   margin-top: 22px;
 }
-.contact-arrow {
-  color: #46607b;
+/* "Do caos ao ✓" (ContactCheck): o canvas cobre a seção e o ✓ se forma no
+   quadrado. O SVG é o ✓ estático (sem JavaScript, movimento reduzido ou
+   inspetor pausado), com a mesma grade de pontos dos agentes. */
+.contact-swarm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.contact-check {
   justify-self: end;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.contact-check svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.contact-check rect {
+  fill: #3fb950;
+}
+.contact-check[data-live] svg {
+  visibility: hidden;
 }
 .social-labeled {
   gap: 12px;
@@ -1477,12 +1505,8 @@ html[data-route='client'] #root {
     font-size: 0.86rem;
   }
   .contact-section {
-    grid-template-columns: 1fr 90px;
-    gap: 10px;
-  }
-  .contact-arrow {
-    width: 90px;
-    height: 90px;
+    grid-template-columns: 1fr 120px;
+    gap: 24px;
   }
   .contact-section h2 {
     font-size: 2.8rem;
@@ -1624,8 +1648,11 @@ html[data-route='client'] #root {
     grid-template-columns: 1fr;
     padding-block: 55px;
   }
-  .contact-arrow {
-    display: none;
+  /* Uma coluna: o ✓ fecha a seção, abaixo dos contatos. */
+  .contact-check {
+    justify-self: start;
+    width: 140px;
+    margin-top: 6px;
   }
   .contact-section h2 {
     font-size: 2.65rem;
