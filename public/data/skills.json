@@ -39,7 +39,7 @@
     "id": "tools",
     "name": "Ferramentas e desenvolvimento",
     "description": "Qualidade integrada ao desenvolvimento.",
-    "items": ["Git", "GitHub", "Docker", "Node.js", "CI em projetos pessoais"],
+    "items": ["Git", "GitHub", "Docker", "Node.js", "CI com GitHub Actions"],
     "visible": true,
     "order": 4
   }
