@@ -10,10 +10,13 @@ import {
 export function Tooltip({
   text,
   disabled = false,
+  labels = false,
   children,
 }: {
   text: string;
   disabled?: boolean;
+  /** O texto é o nome do controle (botão só com ícone), não uma descrição extra. */
+  labels?: boolean;
   children: ReactElement<HTMLAttributes<HTMLElement>>;
 }) {
   const id = useId();
@@ -37,11 +40,16 @@ export function Tooltip({
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
     >
-      {cloneElement(children, {
-        'aria-describedby': [children.props['aria-describedby'], id]
-          .filter(Boolean)
-          .join(' '),
-      })}
+      {cloneElement(
+        children,
+        labels
+          ? { 'aria-labelledby': id }
+          : {
+              'aria-describedby': [children.props['aria-describedby'], id]
+                .filter(Boolean)
+                .join(' '),
+            },
+      )}
       <span id={id} role="tooltip" className="tooltip-content" hidden={!open}>
         {text}
       </span>

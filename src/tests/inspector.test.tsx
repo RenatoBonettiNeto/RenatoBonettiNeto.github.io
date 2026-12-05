@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { quoted } from '../components/common/Inspector';
+import { InspectorToggle, quoted } from '../components/common/Inspector';
 import { Contact } from '../components/home/Contact';
 import { Hero } from '../components/home/Hero';
 import { Experience } from '../components/home/ProfessionalSections';
@@ -17,6 +17,8 @@ const single = inspectorTiming.delay + inspectorTiming.duration;
 function renderHome({ hasProjects = true } = {}) {
   render(
     <MemoryRouter>
+      {/* Na página, o botão fica no cabeçalho (ver o teste do Header). */}
+      <InspectorToggle />
       <Hero profile={portfolio.profile} hasProjects={hasProjects} />
       <Contact profile={portfolio.profile} />
     </MemoryRouter>,

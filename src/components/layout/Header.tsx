@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { PortfolioData } from '../../types/content';
 import { navigation, sectionPath } from '../../utils/content';
 import { ExternalLink } from '../common/ExternalLink';
+import { InspectorToggle } from '../common/Inspector';
 import { useActiveSection } from '../../hooks/useActiveSection';
 
 export function Header({ data }: { data: PortfolioData }) {
@@ -11,12 +12,9 @@ export function Header({ data }: { data: PortfolioData }) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   const location = useLocation();
+  const isHome = location.pathname === '/';
   const sections = useMemo(() => navigation(data), [data]);
-  const activeSection = useActiveSection(
-    sections,
-    location.pathname === '/',
-    header,
-  );
+  const activeSection = useActiveSection(sections, isHome, header);
   useEffect(() => {
     if (!open) return;
     function onEscape(event: KeyboardEvent) {
@@ -42,16 +40,20 @@ export function Header({ data }: { data: PortfolioData }) {
             /
           </span>
         </Link>
-        <button
-          ref={menuButton}
-          className="menu-toggle"
-          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-          aria-expanded={open}
-          aria-controls="main-navigation"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
+        {/* No mobile, o inspetor fica na barra, ao lado do menu recolhido. */}
+        <div className="header-actions">
+          {isHome && <InspectorToggle className="is-mobile" />}
+          <button
+            ref={menuButton}
+            className="menu-toggle"
+            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={open}
+            aria-controls="main-navigation"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
         <nav
           id="main-navigation"
           aria-label="Navegação principal"
@@ -78,6 +80,8 @@ export function Header({ data }: { data: PortfolioData }) {
               <ArrowUpRight size={14} />
             </ExternalLink>
           )}
+          {/* Só a Home tem inspetor; no desktop, à direita do GitHub. */}
+          {isHome && <InspectorToggle className="is-desktop" />}
         </nav>
       </div>
     </header>

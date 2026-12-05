@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import { Home } from '../pages/Home';
 import { Header } from '../components/layout/Header';
 import {
@@ -134,6 +134,56 @@ it('abre o menu, navega, fecha e devolve o foco ao pressionar Escape', async () 
     'aria-expanded',
     'false',
   );
+});
+
+it('na Home, o cabeçalho pausa o inspetor ao lado do menu (mobile) e à direita do GitHub (desktop)', async () => {
+  onTestFinished(() => {
+    delete document.documentElement.dataset.inspector;
+    localStorage.clear();
+  });
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <Header data={portfolio} />
+    </MemoryRouter>,
+  );
+  const nav = screen.getByRole('navigation');
+  // Um botão por tamanho de tela (o CSS exibe um só), na ordem visual.
+  const [mobile, desktop] = screen.getAllByRole('button', {
+    name: 'Pausar inspetor',
+  });
+  expect(nav).not.toContainElement(mobile);
+  expect(
+    mobile.compareDocumentPosition(
+      screen.getByRole('button', { name: 'Abrir menu' }),
+    ),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(nav).toContainElement(desktop);
+  expect(
+    within(nav)
+      .getByRole('link', { name: /GitHub/ })
+      .compareDocumentPosition(desktop),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+  // A escolha é uma só: pausar em um atualiza o outro.
+  await user.click(desktop);
+  expect(document.documentElement).toHaveAttribute('data-inspector', 'off');
+  expect(mobile).toHaveAccessibleName('Retomar inspetor');
+  expect(desktop).toHaveAccessibleName('Retomar inspetor');
+});
+
+it('fora da Home, o cabeçalho não tem o botão do inspetor', () => {
+  render(
+    <MemoryRouter initialEntries={[`/projects/${portfolio.projects[0].slug}`]}>
+      <Header data={portfolio} />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole('button', { name: /inspetor/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Abrir menu' }),
+  ).toBeInTheDocument();
 });
 
 it('apresenta o currículo carregado com cursos, previsão de formação e contatos corretos', () => {

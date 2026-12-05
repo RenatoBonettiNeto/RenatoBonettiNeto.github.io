@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import type { Profile } from '../../types/content';
 import { SocialLinks } from '../common/SocialLinks';
 import { ExternalLink } from '../common/ExternalLink';
-import { InspectTarget, InspectorToggle } from '../common/Inspector';
+import { InspectTarget } from '../common/Inspector';
 import { useInspection } from '../../hooks/useInspection';
 
 export function Hero({
@@ -31,10 +31,7 @@ export function Hero({
         <p className="eyebrow">
           <span className="status-dot" /> Portfólio profissional
         </p>
-        <div className="hero-topline-end">
-          <span className="mono hero-index">QA / DEVELOPMENT / QUALITY</span>
-          <InspectorToggle />
-        </div>
+        <span className="mono hero-index">QA / DEVELOPMENT / QUALITY</span>
       </div>
       <p className="hero-role mono">{profile.role}</p>
       <InspectTarget

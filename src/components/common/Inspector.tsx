@@ -7,6 +7,7 @@ import {
   useInspection,
   useInspectorOn,
 } from '../../hooks/useInspection';
+import { Tooltip } from './Tooltip';
 
 /** Texto entre aspas simples, como no código de um teste. */
 export const quoted = (text: string) => `'${text.replace(/[\\']/g, '\\$&')}'`;
@@ -99,18 +100,21 @@ export function Inspected({
   );
 }
 
-/** Pausa ou retoma todas as inspeções; a escolha fica salva no navegador. */
-export function InspectorToggle() {
+/**
+ * Pausa ou retoma todas as inspeções; a escolha fica salva no navegador.
+ * Botão só com ícone: o nome ("Pausar inspetor" ou "Retomar inspetor") é o
+ * texto do tooltip, exibido no hover e no foco.
+ */
+export function InspectorToggle({ className }: { className?: string }) {
   const on = useInspectorOn();
   const Icon = on ? Pause : Play;
   return (
-    <button
-      type="button"
-      className="inspector-toggle mono"
-      onClick={() => setInspectorOn(!on)}
-    >
-      <Icon size={11} aria-hidden="true" />
-      {on ? 'Pausar inspetor' : 'Retomar inspetor'}
-    </button>
+    <span className={['inspector-toggle', className].filter(Boolean).join(' ')}>
+      <Tooltip text={on ? 'Pausar inspetor' : 'Retomar inspetor'} labels>
+        <button type="button" onClick={() => setInspectorOn(!on)}>
+          <Icon size={17} aria-hidden="true" />
+        </button>
+      </Tooltip>
+    </span>
   );
 }

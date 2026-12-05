@@ -158,6 +158,8 @@ svg {
   display: flex;
   align-items: center;
   gap: 9px;
+  /* Mesma altura do botão do inspetor ao lado, com ou sem o texto. */
+  min-height: 2.375rem;
   padding: 9px 13px;
   border: 1px solid var(--color-border);
   border-radius: 5px;
@@ -173,6 +175,47 @@ svg {
   background: transparent;
   padding: 9px;
   border-radius: 4px;
+}
+/* Botão do inspetor e do menu no mobile; no desktop, o inspetor fica no nav. */
+.header-actions {
+  display: none;
+}
+/* "Pausar inspetor": no cabeçalho, ao alcance em qualquer ponto da página. */
+.inspector-toggle {
+  position: relative;
+  display: flex;
+}
+.inspector-toggle button {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.inspector-toggle button:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+/* O cabeçalho fica no topo: o tooltip abre para baixo. */
+.inspector-toggle .tooltip-content {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+.inspector-toggle .tooltip-content::after {
+  inset: auto 0 100%;
+  height: 10px;
+}
+/* Sem JavaScript (ou antes da hidratação) o botão não funcionaria. */
+html:not([data-app='ready']) .inspector-toggle {
+  visibility: hidden;
 }
 .skip-link {
   position: fixed;
@@ -194,10 +237,8 @@ svg {
 }
 .hero-topline {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px 20px;
   margin-bottom: 56px;
 }
 .hero-topline .eyebrow {
@@ -218,38 +259,6 @@ svg {
   color: #a0aebd;
   font-size: 0.55rem;
   letter-spacing: 0.1em;
-}
-.hero-topline-end {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin-left: auto;
-}
-.inspector-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 26px;
-  padding: 4px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 3px;
-  background: none;
-  color: #a0aebd;
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s;
-}
-.inspector-toggle:hover {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-/* Sem JavaScript (ou antes da hidratação) o botão não funcionaria. */
-html:not([data-app='ready']) .inspector-toggle {
-  visibility: hidden;
 }
 .hero-role {
   color: var(--color-accent);
@@ -1273,6 +1282,20 @@ html[data-route='client'] #root {
   }
   .menu-toggle {
     display: flex;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .inspector-toggle.is-desktop {
+    display: none;
+  }
+  /* Mesmo tamanho do botão do menu, ao lado dele. */
+  .inspector-toggle button {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
   }
   .navigation {
     display: none;

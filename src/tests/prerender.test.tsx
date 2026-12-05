@@ -105,16 +105,20 @@ describe('pré-renderização da Home', () => {
     // O script do <head> aplica a preferência salva antes da hidratação.
     document.documentElement.dataset.inspector = 'off';
     const container = serverPage();
-    // O HTML do build é o mesmo para todos: inspetor ligado.
+    // O HTML do build é o mesmo para todos: inspetor ligado. O cabeçalho tem
+    // um botão para o mobile e outro para o desktop (o CSS exibe um só).
     expect(
-      within(container).getByRole('button', { name: 'Pausar inspetor' }),
-    ).toBeInTheDocument();
+      within(container).getAllByRole('button', { name: 'Pausar inspetor' }),
+    ).toHaveLength(2);
     try {
       expect(await hydrate(container, data)).toEqual([]);
       expect(consoleError).not.toHaveBeenCalled();
       expect(
-        screen.getByRole('button', { name: 'Retomar inspetor' }),
-      ).toBeInTheDocument();
+        screen.getAllByRole('button', { name: 'Retomar inspetor' }),
+      ).toHaveLength(2);
+      expect(
+        screen.queryByRole('button', { name: 'Pausar inspetor' }),
+      ).not.toBeInTheDocument();
     } finally {
       delete document.documentElement.dataset.inspector;
     }

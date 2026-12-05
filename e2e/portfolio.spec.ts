@@ -79,34 +79,50 @@ async function openMenu(page: Page) {
   if (await toggle.isVisible()) await toggle.click();
 }
 
-async function headerLayoutProblems(page: Page) {
-  const navigation = page.getByRole('navigation', {
-    name: 'Navegação principal',
-  });
-  if (!(await navigation.isVisible())) return [];
-  const brand = await page
+/** Os dois botões do inspetor (mobile e desktop) estão no cabeçalho, mas ocultos. */
+async function expectHiddenInspectorToggles(page: Page) {
+  const toggles = page
     .getByRole('banner')
+    .getByRole('button', { name: 'Pausar inspetor', includeHidden: true });
+  await expect(toggles).toHaveCount(2);
+  for (const toggle of await toggles.all()) await expect(toggle).toBeHidden();
+}
+
+async function headerLayoutProblems(page: Page) {
+  const banner = page.getByRole('banner');
+  const brand = await banner
     .getByRole('link', { name: /Página inicial/ })
-    .boundingBox();
-  return navigation.evaluate((nav, brandRight) => {
-    const problems: string[] = [];
-    for (const link of nav.querySelectorAll('a')) {
-      const box = link.getBoundingClientRect();
-      if (box.left < brandRight || box.right > innerWidth)
-        problems.push(`"${link.textContent}" fora do espaço do header`);
-    }
-    const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const lines = new Set(
-        [...range.getClientRects()].map((rect) => Math.round(rect.top)),
-      );
-      if (lines.size > 1)
-        problems.push(`"${node.textContent}" quebra em ${lines.size} linhas`);
-    }
-    return problems;
-  }, brand!.x + brand!.width);
+    .elementHandle();
+  const brandBox = (await brand!.boundingBox())!;
+  return banner.evaluate(
+    (header, { brand, brandRight }) => {
+      const problems: string[] = [];
+      // Links e botões visíveis: menu e GitHub no desktop; inspetor e menu no mobile.
+      for (const control of header.querySelectorAll('a, button')) {
+        if (control === brand || !control.getClientRects().length) continue;
+        const box = control.getBoundingClientRect();
+        const name =
+          control.textContent?.trim() ||
+          control.getAttribute('aria-label') ||
+          document.getElementById(control.getAttribute('aria-labelledby')!)
+            ?.textContent;
+        if (box.left < brandRight || box.right > innerWidth)
+          problems.push(`"${name}" fora do espaço do header`);
+      }
+      const walker = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const lines = new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+        );
+        if (lines.size > 1)
+          problems.push(`"${node.textContent}" quebra em ${lines.size} linhas`);
+      }
+      return problems;
+    },
+    { brand, brandRight: brandBox.x + brandBox.width },
+  );
 }
 
 test('ícones sociais exibem descrições no hover e no foco do teclado', async ({
@@ -646,9 +662,7 @@ test.describe('Home pré-renderizada', () => {
         ).toBeAttached();
       // O inspetor da Hero vem no HTML (só CSS); o botão de pausa exige JavaScript.
       await expect(page.getByTestId('inspector')).toHaveCount(2);
-      await expect(
-        page.getByRole('button', { name: 'Pausar inspetor' }),
-      ).toBeHidden();
+      await expectHiddenInspectorToggles(page);
       // O código dos cards vem completo, sem depender da animação.
       const example = published(practiceData.cases).find((item) => !item.fix)!;
       await expect(page.getByText(example.code.split('\n')[0])).toBeVisible();
@@ -992,9 +1006,28 @@ test.describe('inspetor e animações da prática', () => {
     await page.clock.install();
     await open(page, '/');
     const inspectors = page.getByTestId('inspector');
-    await page.getByRole('button', { name: 'Pausar inspetor' }).click();
+    // O botão fica no cabeçalho fixo: dá para pausar longe do topo da página.
+    await page
+      .locator('#practice')
+      .getByRole('heading', { level: 2 })
+      .scrollIntoViewIfNeeded();
+    await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport();
+    const pause = page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Pausar inspetor' });
+    await expect(pause).toBeInViewport();
+    // Botão só com ícone: o tooltip é o nome e abre inteiro, abaixo do cabeçalho.
+    await pause.hover();
     await expect(
-      page.getByRole('button', { name: 'Retomar inspetor' }),
+      page
+        .getByRole('banner')
+        .getByRole('tooltip', { name: 'Pausar inspetor' }),
+    ).toBeInViewport({ ratio: 1 });
+    await pause.click();
+    await expect(
+      page
+        .getByRole('banner')
+        .getByRole('button', { name: 'Retomar inspetor' }),
     ).toBeFocused();
     for (const inspector of await inspectors.all())
       await expect(inspector).toHaveCSS('display', 'none');
@@ -1094,9 +1127,7 @@ test.describe('inspetor e animações da prática', () => {
       await expect(inspector).toHaveCSS('visibility', 'hidden');
     }
     // Sem animação, não há botão de pausa nem destaques ao rolar a página.
-    await expect(
-      page.getByRole('button', { name: 'Pausar inspetor' }),
-    ).toBeHidden();
+    await expectHiddenInspectorToggles(page);
     const { email } = inspectedTargets(page);
     await email.scrollIntoViewIfNeeded();
     await expect(email).toBeInViewport();
