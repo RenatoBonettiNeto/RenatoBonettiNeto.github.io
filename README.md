@@ -2,7 +2,7 @@
 
 Portfólio de Renato Bonetti Neto, com foco em Quality Assurance e automação de testes. Interface Minimal Dark Tech, Hero tipográfica, conteúdo em JSON, Home pré-renderizada no build e páginas individuais de projetos. Preparado para `https://renatobonettineto.github.io/`.
 
-Sem backend, banco de dados, login ou formulário de contato. Perfil, experiências, formações, cursos e competências foram preenchidos com base no currículo fornecido. LinkedIn e e-mail estão configurados; o botão de currículo permanece oculto enquanto não houver um arquivo autorizado para acesso público. O QA-Recorder é o projeto inicial, com conteúdo limitado às funcionalidades confirmadas, repositório privado sem link público e uma ilustração conceitual. A origem e os limites da conferência estão registrados em [CONTENT-SOURCES.md](docs/CONTENT-SOURCES.md).
+Sem backend, banco de dados, login ou formulário de contato. Perfil, experiências, formações, cursos e competências foram preenchidos com base no currículo fornecido. LinkedIn e e-mail estão configurados; o botão de currículo permanece oculto enquanto não houver um arquivo autorizado para acesso público. O NeoQA Recorder é o projeto inicial, com conteúdo limitado às funcionalidades confirmadas, repositório privado sem link público e capturas da interface feitas com cenários fictícios. A origem e os limites da conferência estão registrados em [CONTENT-SOURCES.md](docs/CONTENT-SOURCES.md).
 
 ## Stack
 

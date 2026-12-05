@@ -230,7 +230,7 @@ test('header acompanha a seção durante o scroll sem alterar a URL', async ({
   await expect(current).toHaveCount(0);
   await open(page, '/#/projects/qa-recorder');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'QA-Recorder.',
+    'NeoQA Recorder.',
   );
   await expect(current).toHaveCount(0);
   await page.getByRole('link', { name: 'Voltar aos projetos' }).click();
@@ -276,9 +276,9 @@ test('home, âncoras, detalhes, atualização e retorno sem erros críticos', as
   await page.getByRole('link', { name: 'Conhecer o projeto' }).click();
   await expect(page).toHaveURL(/#\/projects\/qa-recorder$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'QA-Recorder.',
+    'NeoQA Recorder.',
   );
-  await expect(page).toHaveTitle(/QA-Recorder/);
+  await expect(page).toHaveTitle(/NeoQA Recorder/);
   await expect(
     page.getByRole('heading', { name: 'Funcionalidades principais' }),
   ).toBeVisible();
@@ -298,7 +298,7 @@ test('home, âncoras, detalhes, atualização e retorno sem erros críticos', as
   }
   await reload(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'QA-Recorder.',
+    'NeoQA Recorder.',
   );
   await page.getByRole('link', { name: 'Voltar aos projetos' }).click();
   await expect(page.locator('#projects')).toBeInViewport();
@@ -757,7 +757,7 @@ test.describe('Home pré-renderizada', () => {
     release();
     await waitForApp(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'QA-Recorder.',
+      'NeoQA Recorder.',
     );
   });
 });
@@ -1435,7 +1435,7 @@ test.describe('segurança', () => {
     await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
     await page.getByRole('link', { name: 'Conhecer o projeto' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'QA-Recorder.',
+      'NeoQA Recorder.',
     );
     expect(await violations()).toEqual([]);
     expect(errors).toEqual([]);

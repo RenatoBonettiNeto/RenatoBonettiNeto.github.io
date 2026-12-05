@@ -10,7 +10,7 @@ Atualização em 11/11/2026, a partir de `Currículo - Renato Bonetti Neto.pdf`,
 - Quatro cursos complementares da Udemy, identificados como cursos concluídos, sem códigos ou URLs de credenciais que não tenham sido fornecidos.
 - Atuação como instrutor do curso Banco de Dados na UNIBAVE em abril de 2026, incluída no resumo. A carga horária não consta no PDF atual e não foi adicionada.
 - Cidade/UF e nível básico de inglês, conforme o currículo. E-mail e URL do LinkedIn correspondem aos dados enviados pelo titular.
-- Node.js e reprodução de cenários no QA-Recorder, descritos no currículo. O repositório permanece sem link público, pois o documento o identifica como privado.
+- Node.js e reprodução de cenários no NeoQA Recorder, descritos no currículo (onde aparece como QA-Recorder). O repositório permanece sem link público, pois o documento o identifica como privado.
 
 ## Limites e decisões
 

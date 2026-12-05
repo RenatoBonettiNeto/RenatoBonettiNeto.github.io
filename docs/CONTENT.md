@@ -113,7 +113,7 @@ O primeiro projeto da lista (menor `order`) é o projeto principal: recebe o des
 
 Para inserir imagens, salve-as em `public/assets/` e use, por exemplo, `"image": { "src": "/assets/meu-projeto.webp", "alt": "Descrição objetiva da imagem" }`. O caminho deve ser local e absoluto; a validação confere se o arquivo existe. Prefira imagens otimizadas, sem dados pessoais ou sistemas corporativos.
 
-A ilustração do QA-Recorder é identificada como **visão conceitual**, não é uma captura do aplicativo. Desafios, estratégia de testes e resultados inicialmente vazios podem ser preenchidos após confirmação. Não cadastre métricas estimadas como resultados observados.
+As imagens do NeoQA Recorder em `public/assets/projects/qa-recorder/` são capturas reais do aplicativo, feitas com um perfil isolado, cenários fictícios e um sistema local de demonstração, sem dados de clientes ou da empresa. A ilustração conceitual só aparece quando `image` está vazio. Desafios, estratégia de testes e resultados inicialmente vazios podem ser preenchidos após confirmação. Não cadastre métricas estimadas como resultados observados.
 
 ## Erros e publicação
 

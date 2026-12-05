@@ -1287,6 +1287,8 @@ html[data-inspector='off'] .inspector {
 }
 .gallery {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
   gap: 25px;
   margin-top: 30px;
 }
