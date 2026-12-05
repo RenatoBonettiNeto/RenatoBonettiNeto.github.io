@@ -61,7 +61,7 @@ O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) mant�
 
 As âncoras simples das seções do menu, como `/#about`, são normalizadas na entrada para `/#/#about`; a lista vem da mesma definição que monta o menu. Os links gerados já usam o formato canônico do roteador. O primeiro `#` separa o fragmento HTTP; o segundo é a âncora interna interpretada pelo React Router. `ScrollManager` posiciona a seção abaixo do cabeçalho fixo e move o foco para manter a navegação por teclado previsível.
 
-O endereço `/projects/qa-recorder` sem `#` não é uma rota publicada. URLs desconhecidas dentro do roteador mostram a página 404 personalizada; caminhos HTTP desconhecidos continuam sujeitos à página 404 do GitHub Pages.
+O endereço `/projects/qa-recorder/` sem `#` é apenas um link de compartilhamento: redes sociais como o LinkedIn descartam o fragmento da URL, então o arquivo estático `public/projects/qa-recorder/index.html` traz os metadados Open Graph do projeto e redireciona para `/#/projects/qa-recorder`, sem carregar a aplicação. Para outro projeto compartilhável, crie um arquivo equivalente. URLs desconhecidas dentro do roteador mostram a página 404 personalizada; caminhos HTTP desconhecidos continuam sujeitos à página 404 do GitHub Pages.
 
 `base: '/'` no Vite é adequado ao repositório de usuário `RenatoBonettiNeto.github.io`. Para hospedar em um subdiretório, seria necessário revisar base, caminhos dos assets e URLs públicas.
 

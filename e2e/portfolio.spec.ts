@@ -386,6 +386,16 @@ test('links internos da home têm destinos válidos e não há overflow', async 
   }
 });
 
+test('link de compartilhamento sem # abre a página do projeto', async ({
+  page,
+}) => {
+  await page.goto('/projects/qa-recorder/');
+  await expect(page).toHaveURL(/#\/projects\/qa-recorder$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'NeoQA Recorder.',
+  );
+});
+
 test('âncora direta, página desconhecida e projeto inexistente', async ({
   page,
 }) => {

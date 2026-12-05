@@ -104,7 +104,7 @@ Registros usam `id`, `visible` e `order`. Datas desconhecidas permanecem nulas; 
 - Projeto: `/#/projects/qa-recorder`
 - 404 da aplicação: qualquer rota hash desconhecida
 
-O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) permite atualizar diretamente uma página de projeto no Pages sem fallback de SPA. Rotas sem `#`, como `/projects/qa-recorder`, não são URLs publicadas. Leia as [decisões arquiteturais](docs/ARCHITECTURE.md) para a estratégia de âncoras e as limitações de SEO e previews sociais. Os títulos dos projetos mudam no navegador; o compartilhamento usa os metadados estáticos da Home.
+O [HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter) permite atualizar diretamente uma página de projeto no Pages sem fallback de SPA. Rotas sem `#` não são URLs publicadas; a exceção é `/projects/qa-recorder/`, um link de compartilhamento para redes sociais que redireciona para a página do projeto. Leia as [decisões arquiteturais](docs/ARCHITECTURE.md) para a estratégia de âncoras e as limitações de SEO e previews sociais. Os títulos dos projetos mudam no navegador; o compartilhamento usa os metadados estáticos da Home.
 
 ## Publicar no GitHub Pages
 
