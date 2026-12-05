@@ -8,6 +8,8 @@ import {
 import projectData from '../public/data/projects.json' with { type: 'json' };
 import educationData from '../public/data/education.json' with { type: 'json' };
 import practiceData from '../public/data/practice.json' with { type: 'json' };
+import profileData from '../public/data/profile.json' with { type: 'json' };
+import skillData from '../public/data/skills.json' with { type: 'json' };
 import experienceData from '../public/data/experiences.json' with { type: 'json' };
 import { contentSchemas } from '../src/schemas/content';
 import type { CompanyExperience } from '../src/types/content';
@@ -816,7 +818,7 @@ function parseCalls(source: string) {
 function locateFrom(page: Page, source: string) {
   let scope: Page | Locator = page;
   for (const { name, args } of parseCalls(source)) {
-    expect(['getByRole', 'filter'], source).toContain(name);
+    expect(['getByRole', 'filter', 'first'], source).toContain(name);
     const methods = scope as unknown as Record<
       string,
       (...args: Literal[]) => Locator
@@ -831,7 +833,13 @@ async function assertFrom(target: Locator, source: string) {
   const [{ name, args }, ...rest] = parseCalls(source);
   expect(rest, source).toEqual([]);
   expect(
-    ['toBeVisible', 'toBeEnabled', 'toBeInViewport', 'toHaveAttribute'],
+    [
+      'toBeVisible',
+      'toBeEnabled',
+      'toBeInViewport',
+      'toHaveAttribute',
+      'toContainText',
+    ],
     source,
   ).toContain(name);
   const matchers = expect(target, source) as unknown as Record<
@@ -841,10 +849,15 @@ async function assertFrom(target: Locator, source: string) {
   await matchers[name](...args);
 }
 
-/** Destaque do inspetor ao lado do alvo, no mesmo invólucro (ou `null`). */
+/**
+ * Destaque do inspetor no invólucro do alvo (ou `null`). O alvo é o filho do
+ * invólucro ou, como a foto dentro da moldura, um descendente dele.
+ */
 const inspectorOf = (target: Locator) =>
   target.evaluateHandle((element) =>
-    element.parentElement!.querySelector(':scope > [data-testid="inspector"]'),
+    element
+      .closest('.inspect-target')
+      ?.querySelector(':scope > [data-testid="inspector"]'),
   );
 
 const hasInspector = async (target: Locator) =>
@@ -869,11 +882,23 @@ test.describe('inspetor e animações da prática', () => {
     published(contentSchemas.experiences.parse(experienceData)),
   ).find((group) => group.current)!;
   const [mainProject] = published(projectData);
-  /** Alvos do inspetor fora da Hero, como o visitante os encontra rolando a página. */
+  const [firstSkill] = published(contentSchemas.skills.parse(skillData));
+  const photo = contentSchemas.profile.parse(profileData).photo!;
+  /** Alvos do inspetor fora da Hero, na ordem em que o visitante os encontra rolando a página. */
   const inspectedTargets = (page: Page) => ({
+    photo: page
+      .locator('#about')
+      .getByRole('img', { name: photo.alt, exact: true }),
+    skill: page
+      .locator('#skills')
+      .getByRole('article', { name: firstSkill.name, exact: true }),
     company: page
       .locator('#experience')
       .getByRole('button', { name: currentCompany.company, exact: true }),
+    certificate: page
+      .locator('#certifications')
+      .getByRole('link', { name: 'Verificar credencial' })
+      .first(),
     project: page.getByRole('heading', { name: mainProject.name, exact: true }),
     email: page.locator('#contact').getByRole('link', { name: /e-mail/ }),
   });
@@ -923,7 +948,7 @@ test.describe('inspetor e animações da prática', () => {
       await target.scrollIntoViewIfNeeded();
       await expect.poll(() => hasInspector(target)).toBe(true);
     }
-    await expect(inspectors).toHaveCount(5);
+    await expect(inspectors).toHaveCount(8);
 
     for (const overlay of await inspectors.all()) {
       const [locatorCode, assertionCode] = (await overlay.textContent())!.split(
@@ -934,14 +959,28 @@ test.describe('inspetor e animações da prática', () => {
       await expect(target, locatorCode).toHaveCount(1);
       const contoured = await overlay.evaluate(
         (node, element) => {
+          const wrapper = node.parentElement!;
+          if (!wrapper.contains(element)) return false;
           const outer = node.getBoundingClientRect();
-          const inner = element!.getBoundingClientRect();
+          // Parte visível do alvo: a foto ampliada é recortada pela moldura.
+          let { left, top, right, bottom } = element!.getBoundingClientRect();
+          for (
+            let parent = element!.parentElement;
+            parent && parent !== wrapper;
+            parent = parent.parentElement
+          ) {
+            if (getComputedStyle(parent).overflow === 'visible') continue;
+            const clip = parent.getBoundingClientRect();
+            left = Math.max(left, clip.left);
+            top = Math.max(top, clip.top);
+            right = Math.min(right, clip.right);
+            bottom = Math.min(bottom, clip.bottom);
+          }
           return (
-            node.parentElement!.contains(element) &&
-            outer.left <= inner.left &&
-            outer.top <= inner.top &&
-            outer.right >= inner.right &&
-            outer.bottom >= inner.bottom
+            outer.left <= left &&
+            outer.top <= top &&
+            outer.right >= right &&
+            outer.bottom >= bottom
           );
         },
         await target.elementHandle(),
@@ -951,6 +990,20 @@ test.describe('inspetor e animações da prática', () => {
       await target.scrollIntoViewIfNeeded();
       await assertFrom(target, assertionCode);
     }
+
+    // Na menor largura suportada, nenhuma etiqueta sai da tela (nomes longos quebram a linha).
+    await page.setViewportSize({ width: 320, height: 640 });
+    const outside = await inspectors.evaluateAll((nodes) =>
+      nodes.flatMap((node) =>
+        [...node.querySelectorAll('.inspector-tags > *')]
+          .filter((tag) => {
+            const box = tag.getBoundingClientRect();
+            return box.width > 0 && (box.left < 0 || box.right > innerWidth);
+          })
+          .map((tag) => tag.textContent),
+      ),
+    );
+    expect(outside).toEqual([]);
   });
 
   test('a Hero repete a inspeção enquanto está na tela e recomeça ao voltar ao início', async ({
@@ -998,6 +1051,55 @@ test.describe('inspetor e animações da prática', () => {
     await goToExperience();
     await expect.poll(() => isConnected(first)).toBe(false);
     expect(await hasInspector(company)).toBe(true);
+  });
+
+  test('a linha do tempo do cabeçalho acompanha a rolagem e acende a marca de cada seção', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    const trace = page.getByRole('banner').getByTestId('trace');
+    await expect(trace).toHaveAttribute('aria-hidden', 'true');
+    const marks = trace.getByTestId('trace-mark');
+    const ids = await menuSectionIds(page);
+    await expect(marks).toHaveCount(ids.length);
+    const progress = () =>
+      trace
+        .getByTestId('trace-fill')
+        .evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a);
+    const passed = 'rgb(88, 166, 255)';
+    const pending = 'rgb(58, 74, 92)';
+
+    // No topo, nada percorrido.
+    expect(await progress()).toBeCloseTo(0, 2);
+    for (const mark of await marks.all())
+      await expect(mark).toHaveCSS('background-color', pending);
+
+    // Pelo menu, até a experiência: acendem as marcas até ela, na ordem do menu.
+    await openMenu(page);
+    await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .getByRole('link', { name: 'Experiência' })
+      .click();
+    const current = ids.indexOf('experience');
+    for (const [index, id] of ids.entries()) {
+      const mark = marks.nth(index);
+      await expect(mark).toHaveAttribute('data-section', id);
+      await expect(mark, id).toHaveCSS(
+        'background-color',
+        index <= current ? passed : pending,
+      );
+    }
+    const middle = await progress();
+    expect(middle).toBeGreaterThan(0);
+    expect(middle).toBeLessThan(1);
+
+    // No fim da página, tudo percorrido.
+    await page.evaluate(() =>
+      scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect.poll(progress).toBeCloseTo(1, 2);
+    for (const mark of await marks.all())
+      await expect(mark).toHaveCSS('background-color', passed);
   });
 
   test('pausar o inspetor vale para a página toda e fica salvo para a próxima visita', async ({
@@ -1126,8 +1228,10 @@ test.describe('inspetor e animações da prática', () => {
       await expect(inspector).toHaveCSS('animation-name', 'none');
       await expect(inspector).toHaveCSS('visibility', 'hidden');
     }
-    // Sem animação, não há botão de pausa nem destaques ao rolar a página.
+    // Sem animação, não há botão de pausa, linha do tempo nem destaques ao rolar.
     await expectHiddenInspectorToggles(page);
+    await expect(page.getByTestId('trace')).toBeAttached();
+    await expect(page.getByTestId('trace')).toBeHidden();
     const { email } = inspectedTargets(page);
     await email.scrollIntoViewIfNeeded();
     await expect(email).toBeInViewport();

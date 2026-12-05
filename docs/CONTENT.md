@@ -43,7 +43,7 @@ O campo opcional `photo` configura o retrato ao lado do texto no desktop e acima
 }
 ```
 
-Salve a imagem em `public/assets/` e use um caminho local absoluto. Prefira um retrato vertical na proporção 4:5, enquadrando rosto e parte do tronco. Informe um texto alternativo descritivo. A validação confere se o arquivo existe. Para remover a foto sem alterar componentes, defina `"photo": null` ou omita o campo; o layout se adapta automaticamente. A foto usa carregamento adiado e espaço reservado para evitar deslocamentos do texto durante a carga.
+Salve a imagem em `public/assets/` e use um caminho local absoluto. Prefira um retrato vertical na proporção 4:5, enquadrando rosto e parte do tronco. Informe um texto alternativo descritivo. A validação confere se o arquivo existe. Para remover a foto sem alterar componentes, defina `"photo": null` ou omita o campo; o layout se adapta automaticamente. A foto usa carregamento adiado e espaço reservado para evitar deslocamentos do texto durante a carga. O inspetor do Playwright destaca a foto e a encontra pelo texto alternativo: citar o nome do perfil nele deixa o locator curto.
 
 O enquadramento é aplicado pelo CSS, sem modificar o arquivo: `zoom` vai de 1 a 3 (padrão 1) e `originY` vai de 0 a 100 (padrão 0), definindo a origem vertical do zoom. A foto atual usa um arquivo redimensionado da fotografia original, sem alterações no rosto ou no fundo. O original completo fica em `assets/originals/`, fora de `public/` e ignorado pelo Git.
 
@@ -75,11 +75,11 @@ Use [certifications.json](./examples/certifications.json). `status: "completed"`
 
 Use `kind: "course"` para um curso complementar e `kind: "certification"` para uma certificação. Na ausência de `kind`, o comportamento existente de certificação é preservado. Cursos concluídos aparecem como **Curso concluído**, com `completionDate` para a data de conclusão, sem se tornarem certificações profissionais. O rótulo do menu e da seção acompanha os tipos publicados: **Cursos**, **Certificações** ou **Cursos e certificações**.
 
-Para uma certificação concluída, `issueDate`, `expiryDate`, `credentialId` e `verificationUrl` são opcionais. Use somente credenciais verificadas e links públicos autorizados. O esquema impede credenciais de conclusão e datas de conclusão/emissão/validade em estudos em andamento.
+Para uma certificação concluída, `issueDate`, `expiryDate`, `credentialId` e `verificationUrl` são opcionais. Use somente credenciais verificadas e links públicos autorizados. O inspetor do Playwright destaca o primeiro link "Verificar credencial" da lista. O esquema impede credenciais de conclusão e datas de conclusão/emissão/validade em estudos em andamento.
 
 ## Competências
 
-Em `skills.json`, cada categoria tem `id`, `name`, `description` opcional e uma lista `items` com pelo menos um item. Categorias adicionais aparecem automaticamente. Não são usados percentuais de domínio ou níveis artificiais.
+Em `skills.json`, cada categoria tem `id`, `name`, `description` opcional e uma lista `items` com pelo menos um item. Categorias adicionais aparecem automaticamente. Não são usados percentuais de domínio ou níveis artificiais. O inspetor do Playwright destaca a primeira categoria (menor `order`) e confere que ela contém o primeiro item.
 
 ## Na prática
 

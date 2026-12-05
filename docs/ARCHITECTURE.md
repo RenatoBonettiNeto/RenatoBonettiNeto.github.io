@@ -24,16 +24,21 @@ Só a Home é pré-renderizada. Links diretos para outras rotas (`/#/projects/�
 
 **Inspetor do Playwright.** Um contorno no estilo do inspetor destaca pontos importantes da página, com o locator que encontra o alvo e uma asserção aprovada:
 
-| Onde        | Alvo                                 | Asserção                              |
-| ----------- | ------------------------------------ | ------------------------------------- |
-| Hero        | título e "Explorar projetos"         | `toBeVisible()`, `toBeEnabled()`      |
-| Experiência | empresa do vínculo atual             | `toHaveAttribute('aria-expanded', …)` |
-| Projetos    | título do primeiro projeto           | `toBeInViewport()`                    |
-| Contato     | link de e-mail que mostra o endereço | `toHaveAttribute('href', /^mailto:/)` |
+| Onde          | Alvo                                 | Asserção                                        |
+| ------------- | ------------------------------------ | ----------------------------------------------- |
+| Hero          | título e "Explorar projetos"         | `toBeVisible()`, `toBeEnabled()`                |
+| Sobre         | foto, achada pelo texto alternativo  | `toHaveAttribute('loading', 'lazy')`            |
+| Competências  | primeiro card, achado pelo título    | `toContainText(…)` com o primeiro item          |
+| Experiência   | empresa do vínculo atual             | `toHaveAttribute('aria-expanded', …)`           |
+| Certificações | primeiro "Verificar credencial"      | `toHaveAttribute('rel', 'noopener noreferrer')` |
+| Projetos      | título do primeiro projeto           | `toBeInViewport()`                              |
+| Contato       | link de e-mail que mostra o endereço | `toHaveAttribute('href', /^mailto:/)`           |
 
-Os nomes vêm dos JSONs e a asserção da experiência acompanha o estado do botão. Os testes E2E leem o código exibido, executam o locator (que precisa encontrar um único elemento, o contornado) e a asserção.
+Os nomes vêm dos JSONs e a asserção da experiência acompanha o estado do botão. Cada card de competência tem o título como nome acessível (`aria-labelledby`). Na foto, o locator usa só o nome do perfil quando o texto alternativo o cita (o `name` do `getByRole` aceita um trecho). Os testes E2E leem o código exibido, executam o locator (que precisa encontrar um único elemento, o contornado; na foto, a parte visível dentro da moldura) e a asserção. As etiquetas ficam em uma linha quando cabem; nomes longos quebram a linha, e os testes conferem que nenhuma sai da tela em 320px.
 
 `useInspection` decide quando cada destaque toca: ao entrar na tela, a cada retorno a ela e ao chegar à seção pela navegação (menu, logo, "Voltar ao início"), mesmo que ela já esteja visível. `ScrollManager` avisa a chegada com o evento `portfolio:navigate`. Cada inspeção dura menos de 5 segundos e não recomeça por cima de si mesma. Só a Hero se repete sozinha, a cada 6 segundos, enquanto está na tela. Por isso há o botão "Pausar inspetor" (WCAG 2.2.2), que vale para a página toda e fica salvo no `localStorage`. Ele fica no cabeçalho fixo da Home, ao alcance em qualquer ponto da página: à direita do GitHub no desktop e ao lado do menu no mobile. São duas instâncias, e o CSS exibe uma por tamanho de tela, para que a ordem de foco siga a ordem visual. O botão só tem ícone: o tooltip é o nome dele (`aria-labelledby`). Um script no `<head>` aplica `html[data-inspector='off']` antes da primeira pintura, e o React lê a preferência com `useSyncExternalStore`, sem divergência na hidratação. Os destaques da Hero vêm no HTML pré-renderizado e tocam uma vez mesmo sem JavaScript; os demais só existem depois da primeira inspeção. A animação é só CSS. Cada nova inspeção recria o destaque, o que reinicia a animação. O destaque fica fora do alvo, com `aria-hidden` e `pointer-events: none`: não altera nomes acessíveis nem bloqueia cliques. Com `prefers-reduced-motion`, não há destaques nem botão de pausa.
+
+**Linha do tempo da rolagem.** Na borda inferior do cabeçalho da Home, uma barra no estilo da linha do tempo do Trace Viewer se preenche conforme a rolagem, com uma marca por seção do menu, que acende quando a rolagem chega a ela. O preenchimento e as marcas acesas são só CSS (`animation-timeline: scroll(root)`), sem JavaScript na rolagem. `TraceTimeline` só mede onde cada seção começa (o ponto em que a navegação a deixa, descontado o `scroll-margin-top`) e refaz a medida quando a página muda de tamanho. É decorativa (`aria-hidden`), só se move quando o visitante rola (não precisa de pausa) e some sem suporte a animações ligadas à rolagem ou com `prefers-reduced-motion`.
 
 **Cards "Na prática".** O código é digitado linha a linha quando o card entra na tela, e o resultado aparece no lugar de "› executando…". O card do bug avança sozinho por Bug, Correção (`$ git diff`) e Reteste (`$ npx playwright test`). Escolher uma etapa interrompe a animação, e durante o avanço automático o `role="status"` fica com `aria-live="off"` para não fazer anúncios sem ação do usuário.
 
@@ -70,7 +75,7 @@ Os schemas aceitam apenas URLs HTTPS e caminhos locais sem `..`, e links externo
 
 ## Qualidade e entrega
 
-Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas, além da hidratação do HTML pré-renderizado sem divergências e dos tempos e estados das animações. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado, ausência de erros críticos, a Home sem JavaScript, a escolha entre hidratar e redesenhar, a CSP e as animações (com relógio controlado e Web Animations API, sem esperas fixas), inclusive se cada locator exibido pelo inspetor encontra o elemento destacado; traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
+Vitest cobre schemas, datas, ordenação, visibilidade, carregamento e falhas, além da hidratação do HTML pré-renderizado sem divergências e dos tempos e estados das animações. React Testing Library cobre seções e menu. Playwright verifica o build de produção em Chromium desktop e mobile, rotas, refresh, links, teclado, ausência de erros críticos, a Home sem JavaScript, a escolha entre hidratar e redesenhar, a CSP e as animações (com relógio controlado e Web Animations API, sem esperas fixas), inclusive se cada locator exibido pelo inspetor encontra o elemento destacado e se a linha do tempo acende a marca de cada seção ao chegar a ela; traces e screenshots são preservados em falhas. Isso cobre requisitos fundamentais, mas não substitui uma auditoria completa de acessibilidade nem testes em todos os navegadores.
 
 O workflow valida o código e o conteúdo, gera o build e testa esse mesmo artefato com Playwright antes de disponibilizá-lo ao deploy. Somente `main` pode publicar. Pull requests apenas validam. O job de validação tem leitura do repositório; somente o deploy recebe `pages: write` e `id-token: write`. Não há branch `gh-pages`.
 

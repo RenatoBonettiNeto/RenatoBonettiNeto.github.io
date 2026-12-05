@@ -5,6 +5,7 @@ import type { PortfolioData } from '../../types/content';
 import { navigation, sectionPath } from '../../utils/content';
 import { ExternalLink } from '../common/ExternalLink';
 import { InspectorToggle } from '../common/Inspector';
+import { TraceTimeline } from './TraceTimeline';
 import { useActiveSection } from '../../hooks/useActiveSection';
 
 export function Header({ data }: { data: PortfolioData }) {
@@ -84,6 +85,7 @@ export function Header({ data }: { data: PortfolioData }) {
           {isHome && <InspectorToggle className="is-desktop" />}
         </nav>
       </div>
+      {isHome && <TraceTimeline sections={sections} />}
     </header>
   );
 }

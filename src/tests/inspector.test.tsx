@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InspectorToggle, quoted } from '../components/common/Inspector';
 import { Contact } from '../components/home/Contact';
 import { Hero } from '../components/home/Hero';
-import { Experience } from '../components/home/ProfessionalSections';
+import {
+  About,
+  Certifications,
+  Experience,
+  Skills,
+} from '../components/home/ProfessionalSections';
 import { Projects } from '../components/home/Projects';
 import { inspectorTiming } from '../hooks/useInspection';
 import { announceNavigation } from '../utils/navigation';
@@ -218,6 +223,87 @@ describe('inspetor', () => {
     expect(overlay.parentElement).toContainElement(heading);
     expect(overlay).toHaveTextContent(
       `getByRole('heading', { name: '${project.name}', exact: true })✓ toBeInViewport()`,
+    );
+  });
+
+  it('no sobre, acha a foto pelo texto alternativo e só inspeciona quando há foto', () => {
+    const { profile } = portfolio;
+    const { unmount } = render(<About data={portfolio} />);
+    const photo = screen.getByRole('img', { name: profile.photo!.alt });
+    expect(FakeObserver.instances).toHaveLength(1);
+    FakeObserver.for(photo.closest('.inspect-target')!).show(true);
+    const [overlay] = screen.getAllByTestId('inspector');
+    expect(overlay.parentElement).toContainElement(photo);
+    expect(overlay).toHaveTextContent(
+      `getByRole('img', { name: '${profile.name}' })✓ toHaveAttribute('loading', 'lazy')`,
+    );
+    unmount();
+
+    FakeObserver.instances = [];
+    render(
+      <About data={{ ...portfolio, profile: { ...profile, photo: null } }} />,
+    );
+    expect(FakeObserver.instances).toEqual([]);
+  });
+
+  it('nas competências, destaca só o primeiro card, achado pelo título', () => {
+    const [first, second] = portfolio.skills;
+    render(<Skills skills={portfolio.skills} />);
+    expect(FakeObserver.instances).toHaveLength(1);
+    const card = screen.getByRole('article', { name: first.name });
+    expect(screen.getByRole('article', { name: second.name })).toBeVisible();
+    FakeObserver.for(card.parentElement!).show(true);
+    const [overlay] = screen.getAllByTestId('inspector');
+    expect(overlay.parentElement).toContainElement(card);
+    expect(overlay).toHaveTextContent(
+      `getByRole('article', { name: '${first.name}', exact: true })✓ toContainText('${first.items[0]}')`,
+    );
+  });
+
+  it('nas certificações, destaca só o primeiro link de verificação', () => {
+    const credential = {
+      id: 'sem-link',
+      name: 'Sem verificação',
+      issuer: 'Emissor',
+      kind: 'certification',
+      status: 'completed',
+      completionDate: null,
+      issueDate: null,
+      expiryDate: null,
+      credentialId: null,
+      verificationUrl: null,
+      visible: true,
+      order: 1,
+    } as const;
+    render(
+      <Certifications
+        certifications={[
+          credential,
+          {
+            ...credential,
+            id: 'primeira',
+            name: 'Primeira',
+            verificationUrl: 'https://example.com/1',
+          },
+          {
+            ...credential,
+            id: 'segunda',
+            name: 'Segunda',
+            verificationUrl: 'https://example.com/2',
+          },
+        ]}
+      />,
+    );
+    expect(FakeObserver.instances).toHaveLength(1);
+    const [first] = screen.getAllByRole('link', {
+      name: 'Verificar credencial',
+    });
+    expect(first).toHaveAttribute('href', 'https://example.com/1');
+    FakeObserver.for(first.parentElement!).show(true);
+    const [overlay] = screen.getAllByTestId('inspector');
+    expect(overlay.parentElement).toContainElement(first);
+    expect(overlay).toHaveTextContent(
+      "getByRole('link', { name: 'Verificar credencial' }).first()✓ toHaveAttribute('rel', 'noopener noreferrer')",
     );
   });
 

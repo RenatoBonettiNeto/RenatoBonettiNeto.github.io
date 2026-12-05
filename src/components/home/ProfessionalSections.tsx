@@ -21,30 +21,48 @@ import { Tags } from '../common/Tags';
 import { ExternalLink } from '../common/ExternalLink';
 import { Inspected, quoted } from '../common/Inspector';
 
+/**
+ * Nome acessível curto para achar a foto: o nome da pessoa, quando o texto
+ * alternativo o cita (o `name` do getByRole aceita um trecho); senão, o texto todo.
+ */
+function photoName({ name, photo }: PortfolioData['profile']) {
+  const alt = photo?.alt ?? '';
+  return alt.toLowerCase().includes(name.toLowerCase()) ? name : alt;
+}
+
 export function About({ data }: { data: PortfolioData }) {
+  const { photo } = data.profile;
   return (
     <Section
       id="about"
       eyebrow="01 / Sobre mim"
       title="Qualidade começa com boas perguntas."
-      className={`about-section${data.profile.photo ? ' about-section-with-photo' : ''}`}
+      className={`about-section${photo ? ' about-section-with-photo' : ''}`}
     >
       <div className="about-content">
-        {data.profile.photo && (
-          <div className="about-portrait">
-            <img
-              src={data.profile.photo.src}
-              alt={data.profile.photo.alt}
-              width="640"
-              height="800"
-              loading="lazy"
-              decoding="async"
-              style={{
-                transform: `scale(${data.profile.photo.zoom})`,
-                transformOrigin: `center ${data.profile.photo.originY}%`,
-              }}
-            />
-          </div>
+        {photo && (
+          // O locator só acha a foto pelo texto alternativo; ela carrega sob demanda.
+          <Inspected
+            block
+            hash="#about"
+            locator={`getByRole('img', { name: ${quoted(photoName(data.profile))} })`}
+            assertion="toHaveAttribute('loading', 'lazy')"
+          >
+            <div className="about-portrait">
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                width="640"
+                height="800"
+                loading="lazy"
+                decoding="async"
+                style={{
+                  transform: `scale(${photo.zoom})`,
+                  transformOrigin: `center ${photo.originY}%`,
+                }}
+              />
+            </div>
+          </Inspected>
         )}
         <div className="about-text">
           {data.profile.about.map((paragraph) => (
@@ -84,16 +102,39 @@ export function Skills({ skills }: Pick<PortfolioData, 'skills'>) {
       <div className="skills-grid">
         {skills.map((skill, index) => {
           const Icon = icons[index % icons.length];
-          return (
-            <article className="skill-card" key={skill.id}>
+          const title = `skill-${skill.id}`;
+          const card = (
+            <article
+              className="skill-card"
+              key={skill.id}
+              aria-labelledby={title}
+            >
               <div className="card-top">
                 <Icon size={22} strokeWidth={1.5} />
                 <span className="mono">0{index + 1}</span>
               </div>
-              <h3>{skill.name}</h3>
+              <h3 id={title}>{skill.name}</h3>
               {skill.description && <p>{skill.description}</p>}
               <Tags items={skill.items} />
             </article>
+          );
+          if (index > 0) return card;
+          // O inspetor destaca o primeiro card, achado pelo nome (o título).
+          const [firstItem] = skill.items;
+          return (
+            <Inspected
+              key={skill.id}
+              block
+              hash="#skills"
+              locator={`getByRole('article', { name: ${quoted(skill.name)}, exact: true })`}
+              assertion={
+                firstItem
+                  ? `toContainText(${quoted(firstItem)})`
+                  : 'toBeVisible()'
+              }
+            >
+              {card}
+            </Inspected>
           );
         })}
       </div>
@@ -235,10 +276,20 @@ export function Education({ education }: Pick<PortfolioData, 'education'>) {
   );
 }
 
+function VerifyLink({ href }: { href: string }) {
+  return (
+    <ExternalLink className="text-link" href={href}>
+      Verificar credencial <ArrowUpRight size={16} />
+    </ExternalLink>
+  );
+}
+
 export function Certifications({
   certifications,
 }: Pick<PortfolioData, 'certifications'>) {
   if (!certifications.length) return null;
+  // O inspetor destaca o primeiro link de verificação: externo e seguro.
+  const inspected = certifications.find((item) => item.verificationUrl)?.id;
   return (
     <Section
       id="certifications"
@@ -276,11 +327,18 @@ export function Certifications({
             {item.credentialId && (
               <p className="mono credential">Credencial: {item.credentialId}</p>
             )}
-            {item.verificationUrl && (
-              <ExternalLink className="text-link" href={item.verificationUrl}>
-                Verificar credencial <ArrowUpRight size={16} />
-              </ExternalLink>
-            )}
+            {item.verificationUrl &&
+              (item.id === inspected ? (
+                <Inspected
+                  hash="#certifications"
+                  locator="getByRole('link', { name: 'Verificar credencial' }).first()"
+                  assertion="toHaveAttribute('rel', 'noopener noreferrer')"
+                >
+                  <VerifyLink href={item.verificationUrl} />
+                </Inspected>
+              ) : (
+                <VerifyLink href={item.verificationUrl} />
+              ))}
           </article>
         ))}
       </div>

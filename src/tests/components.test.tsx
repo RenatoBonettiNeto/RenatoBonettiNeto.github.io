@@ -170,9 +170,11 @@ it('na Home, o cabeçalho pausa o inspetor ao lado do menu (mobile) e à direita
   expect(document.documentElement).toHaveAttribute('data-inspector', 'off');
   expect(mobile).toHaveAccessibleName('Retomar inspetor');
   expect(desktop).toHaveAccessibleName('Retomar inspetor');
+  // A linha do tempo da rolagem é decorativa (as marcas dependem do layout real; ver E2E).
+  expect(screen.getByTestId('trace')).toHaveAttribute('aria-hidden', 'true');
 });
 
-it('fora da Home, o cabeçalho não tem o botão do inspetor', () => {
+it('fora da Home, o cabeçalho não tem o botão do inspetor nem a linha do tempo', () => {
   render(
     <MemoryRouter initialEntries={[`/projects/${portfolio.projects[0].slug}`]}>
       <Header data={portfolio} />
@@ -181,6 +183,7 @@ it('fora da Home, o cabeçalho não tem o botão do inspetor', () => {
   expect(
     screen.queryByRole('button', { name: /inspetor/ }),
   ).not.toBeInTheDocument();
+  expect(screen.queryByTestId('trace')).not.toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: 'Abrir menu' }),
   ).toBeInTheDocument();
