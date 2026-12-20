@@ -6,7 +6,7 @@
     "startDate": "2025-09",
     "endDate": null,
     "current": true,
-    "description": "Qualidade de sistemas ERP nos módulos comercial, financeiro, fiscal, contábil, custos, frota, produção e qualidade. Análise de requisitos e regras de negócio e execução de testes funcionais, exploratórios, regressivos, de integração e de APIs REST, com cenários positivos e negativos, em aplicações desktop (Delphi), web (JSF e React) e mobile Android. Validação de dados e cálculos com SQL e PostgreSQL e acompanhamento de defeitos do registro ao reteste, junto ao desenvolvimento. Automação com Playwright e TypeScript: mais de 1.100 testes de smoke e fluxos E2E dos processos de faturamento, usando Page Object Model, fixtures e massas de dados via API. Documentação técnica de alterações e novas funcionalidades do ERP, como NF-e, CT-e, duplicatas, comissões e estoque. Criação e evolução do NeoQA Recorder, ferramenta interna que grava o fluxo no navegador, gera o teste Playwright e organiza massas de dados e evidências por chamado. Hoje ela já é utilizada por pessoas dos times de qualidade, desenvolvimento e suporte e reduziu bastante o tempo dos meus retestes.",
+    "description": "Qualidade de sistemas ERP nos módulos comercial, financeiro, fiscal, contábil, custos, frota, produção e qualidade. Análise de requisitos e regras de negócio e execução de testes funcionais, exploratórios, regressivos, de integração e de APIs REST, com cenários positivos e negativos, em aplicações desktop (Delphi), web (JSF e React) e mobile Android. Validação de dados e cálculos com SQL e PostgreSQL e acompanhamento de defeitos do registro ao reteste, junto ao desenvolvimento. Automação com Playwright e TypeScript: mais de 1.100 testes de smoke e fluxos E2E dos processos de faturamento, usando Page Object Model, fixtures, massas de dados via API e limpeza dos registros de teste no PostgreSQL. Trabalho em fluxo de demandas no estilo Kanban, em ferramenta interna de chamados com status e prioridades, testando com base nos critérios de aceite e participando de retrospectivas; em projetos novos, atuo ainda durante o desenvolvimento. Documentação técnica de alterações e novas funcionalidades do ERP, como NF-e, CT-e, duplicatas, comissões e estoque. Criação e evolução do NeoQA Recorder, ferramenta interna que grava o fluxo no navegador, gera o teste Playwright e organiza massas de dados e evidências por chamado. Hoje ela já é utilizada por pessoas dos times de qualidade, desenvolvimento e suporte e reduziu bastante o tempo dos meus retestes.",
     "technologies": [
       "Playwright",
       "TypeScript",
@@ -16,7 +16,8 @@
       "Postman",
       "PostgreSQL",
       "SQL",
-      "Git e GitHub"
+      "Git e GitHub",
+      "Kanban"
     ],
     "visible": true,
     "order": 1
