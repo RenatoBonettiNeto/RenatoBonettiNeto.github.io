@@ -11,11 +11,11 @@
     "zoom": 1.75,
     "originY": 10
   },
-  "intro": "Analista de Qualidade de Software com experiência em sistemas ERP, automação de testes E2E com Playwright e TypeScript, APIs REST e validação de dados.",
+  "intro": "Analista de Qualidade de Software com mais de 2 anos e meio em sistemas ERP, automação de testes com Playwright e TypeScript, APIs REST e validação de dados.",
   "about": [
-    "Sou Analista de Qualidade de Software na Neo Sistemas, onde valido sistemas ERP em módulos como fiscal, financeiro, contábil, logístico e produção. Antes de QA, atuei no suporte desses mesmos sistemas, e essa vivência me ajuda a enxergar a regra de negócio por trás de cada defeito.",
-    "No dia a dia, analiso requisitos, testo fluxos críticos e APIs REST e uso SQL e PostgreSQL para confirmar dados e cálculos. Investigo inconsistências e valido as correções junto à equipe de desenvolvimento.",
-    "Na automação, escrevo testes E2E com Playwright e TypeScript, usando Page Object Model, fixtures e massas de dados preparadas via API. Também criei o NeoQA Recorder, ferramenta interna que transforma o fluxo reproduzido no navegador em um teste revisado e executável.",
+    "Sou Analista de Qualidade de Software na Neo Sistemas, onde valido sistemas ERP nos módulos comercial, financeiro, fiscal, contábil, custos, frota, produção e qualidade. Antes de QA, atuei no suporte desses mesmos sistemas, e essa vivência me ajuda a enxergar a regra de negócio por trás de cada defeito.",
+    "No dia a dia, analiso requisitos, testo fluxos críticos e APIs REST com Postman e uso SQL e PostgreSQL para confirmar dados e cálculos. Investigo inconsistências, valido as correções junto à equipe de desenvolvimento e documento alterações e novas funcionalidades do ERP, como NF-e, CT-e, duplicatas e comissões.",
+    "Na automação, escrevo testes com Playwright e TypeScript (já são mais de 1.100 testes de smoke, além de fluxos E2E dos processos de faturamento), usando Page Object Model, fixtures e massas de dados preparadas via API. Também criei o NeoQA Recorder, ferramenta interna que transforma o fluxo reproduzido no navegador em um teste revisado e executável, já utilizada por pessoas dos times de qualidade, desenvolvimento e suporte.",
     "Atualmente curso pós-graduação em Engenharia de Software na PUC Minas, para ampliar minha atuação em qualidade com arquitetura, CI/CD e boas práticas de engenharia."
   ],
   "contactHeadline": "Vamos conversar sobre qualidade?",

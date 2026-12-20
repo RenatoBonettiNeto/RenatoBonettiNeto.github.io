@@ -5,7 +5,7 @@
     "name": "NeoQA Recorder",
     "category": "Desktop · QA e automação · Em desenvolvimento",
     "summary": "Do fluxo reproduzido no navegador a um teste Playwright revisado, executável e com evidências.",
-    "description": "Aplicação desktop em desenvolvimento contínuo, que crio e mantenho na empresa em que trabalho e que já é usada por parte da equipe de suporte. Grava o fluxo realizado no Chrome, gera testes Playwright em TypeScript, revisa as verificações capturadas e executa os cenários individualmente ou em lote, com massas de dados, histórico e evidências organizados por chamado.",
+    "description": "Aplicação desktop em desenvolvimento contínuo, que crio e mantenho na empresa em que trabalho e que já é utilizada por pessoas dos times de qualidade, desenvolvimento e suporte. Grava o fluxo realizado no Chrome, gera testes Playwright em TypeScript, revisa as verificações capturadas e executa os cenários individualmente ou em lote, com massas de dados, histórico e evidências organizados por chamado.",
     "technologies": [
       "Electron",
       "TypeScript",
@@ -80,7 +80,7 @@
       "A estratégia distingue capturar ações de verificar regras de negócio: um cenário aprovado confirma apenas as verificações presentes no teste. Resultados esperados, dados e pontos fora da captura continuam sob revisão humana."
     ],
     "results": [
-      "Projeto em desenvolvimento contínuo, criado e mantido por mim. Hoje é usado por um grupo restrito do suporte, enquanto os recursos continuam evoluindo.",
+      "Projeto em desenvolvimento contínuo, criado e mantido por mim. Hoje já é utilizado por pessoas dos times de qualidade, desenvolvimento e suporte, enquanto os recursos continuam evoluindo.",
       "No meu trabalho de QA, o ganho já é significativo: o reteste de uma correção parte do fluxo gravado, com dados, evidências e observações reunidos, em vez de reconstruir o caminho a partir da descrição do chamado.",
       "O cenário reproduzido no atendimento vira um teste executável que acompanha o chamado e pode ser compartilhado entre suporte, desenvolvimento e QA."
     ],
